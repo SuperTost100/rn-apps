@@ -139,6 +139,18 @@
     "newBooking": "New booking",
     "title": "Room bookings"
   },
+  "bookingSlots": {
+    "emptyTitle": "No slots this week",
+    "emptyText": "Slots open week by week. Try the next one.",
+    "leftShort": "{{count}} left",
+    "leftShort_plural": "{{count}} left",
+    "loading": "Loading the slots",
+    "showGrid": "Show as a grid",
+    "showList": "Show as a list",
+    "tapToBook": "Tap a slot to book it.",
+    "timeRange": "{{from}} to {{to}}",
+    "youBooked": "You booked this slot"
+  },
   "colors": {
     "amber": "Amber",
     "blue": "Blue",
@@ -1618,7 +1630,8 @@
       "notAvailable": "Not open",
       "concluded": "Past"
     },
-    "placesLeftValue": "{{left}} of {{total}} places left",
+    "placesLeftValue": "{{count}} of {{total}} places left",
+    "placesLeftValue_plural": "{{count}} of {{total}} places left",
     "placesOf": "{{left}} of {{total}}",
     "confirmTitle": "Book this slot?",
     "what": "What",

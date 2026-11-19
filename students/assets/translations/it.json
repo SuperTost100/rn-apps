@@ -139,6 +139,18 @@
     "newBooking": "Nuova prenotazione",
     "title": "Prenotazione aule"
   },
+  "bookingSlots": {
+    "emptyTitle": "Nessun orario questa settimana",
+    "emptyText": "Gli orari si aprono settimana per settimana. Prova la prossima.",
+    "leftShort": "{{count}} libero",
+    "leftShort_plural": "{{count}} liberi",
+    "loading": "Caricamento degli orari",
+    "showGrid": "Mostra come griglia",
+    "showList": "Mostra come elenco",
+    "tapToBook": "Tocca un orario per prenotarlo.",
+    "timeRange": "dalle {{from}} alle {{to}}",
+    "youBooked": "Hai prenotato questo orario"
+  },
   "colors": {
     "amber": "Ambra",
     "blue": "Blu",
@@ -1618,7 +1630,8 @@
       "notAvailable": "Non aperto",
       "concluded": "Passato"
     },
-    "placesLeftValue": "{{left}} posti liberi su {{total}}",
+    "placesLeftValue": "{{count}} posto libero su {{total}}",
+    "placesLeftValue_plural": "{{count}} posti liberi su {{total}}",
     "placesOf": "{{left}} su {{total}}",
     "confirmTitle": "Prenotare questo turno?",
     "what": "Cosa",

@@ -36,6 +36,8 @@ interface DateRowProps {
   isOnToday: boolean;
   onStep: (direction: -1 | 1) => void;
   onToday: () => void;
+  /** On a light surface under an inner screen's header, not on navy */
+  onSurface?: boolean;
 }
 
 /**
@@ -50,6 +52,7 @@ export const AgendaDateRow = ({
   isOnToday,
   onStep,
   onToday,
+  onSurface = false,
 }: DateRowProps) => {
   const { t, i18n } = useTranslation();
   const styles = useStylesheet(createStyles);
@@ -73,11 +76,14 @@ export const AgendaDateRow = ({
           to: sunday.toFormat('d LLLL yyyy'),
         });
   const unit = view === 'day' ? 'Day' : 'Week';
+  const [text, muted, action] = onSurface
+    ? [colors.title, colors.secondaryText, colors.link]
+    : [colors.onHeader, colors.onHeaderMuted, colors.onHeader];
   return (
     <View style={styles.dateRow}>
       <IconButton
         icon={faChevronLeft}
-        color={colors.onHeader}
+        color={action}
         size={fontSizes.lg}
         accessibilityLabel={t(`agendaScreen.previous${unit}`)}
         onPress={() => onStep(-1)}
@@ -86,7 +92,7 @@ export const AgendaDateRow = ({
       <Text
         variant="title"
         weight="semibold"
-        style={styles.date}
+        style={[styles.date, { color: text }]}
         numberOfLines={2}
         accessibilityLabel={spoken}
         accessibilityLiveRegion="polite"
@@ -95,7 +101,7 @@ export const AgendaDateRow = ({
       </Text>
       <IconButton
         icon={faChevronRight}
-        color={colors.onHeader}
+        color={action}
         size={fontSizes.lg}
         accessibilityLabel={t(`agendaScreen.next${unit}`)}
         onPress={() => onStep(1)}
@@ -115,7 +121,7 @@ export const AgendaDateRow = ({
         <Text
           variant="label"
           style={{
-            color: isOnToday ? colors.onHeaderMuted : colors.onHeader,
+            color: isOnToday ? muted : action,
             opacity: isOnToday ? 0.6 : 1,
           }}
         >
