@@ -6,17 +6,23 @@ import { faChevronDown, faSchool } from '@fortawesome/free-solid-svg-icons';
 import { usePreferencesContext } from '../../../core/contexts/PreferencesContext';
 import { Icon, Row, StatefulMenuView, Text } from '../../../ui/components';
 import { HeaderForegroundContext } from '../../../ui/components/AppHeader';
+import { useTextScale } from '../../../ui/hooks/useTextScale';
 import { useTheme } from '../../../ui/hooks/useTheme';
 import { useGetSite, useGetSites } from '../queries/placesHooks';
 
 export const CampusSelector = () => {
   const { t } = useTranslation();
   const { spacing, colors, fontSizes } = useTheme();
+  const { isLarge } = useTextScale();
   const { data: sites } = useGetSites();
   const { campusId, updatePreference } = usePreferencesContext();
   const campus = useGetSite(campusId);
   // On the navy header the link colour would not be readable
-  const color = useContext(HeaderForegroundContext) ?? colors.link;
+  const headerForeground = useContext(HeaderForegroundContext);
+  const color = headerForeground ?? colors.link;
+  // At large text Places puts the campus on its own line under the title,
+  // where its name shows in full instead of "Se..."
+  const ownLine = isLarge && !!headerForeground;
 
   return (
     <StatefulMenuView
@@ -35,11 +41,16 @@ export const CampusSelector = () => {
         })) ?? []
       }
     >
-      <Row align="center" mr={2} gap={0.5} style={{ maxWidth: '73%' }}>
+      <Row
+        align="center"
+        mr={2}
+        gap={0.5}
+        style={ownLine ? undefined : { maxWidth: '73%' }}
+      >
         <Icon icon={faSchool} color={color} />
         <Text
           variant="link"
-          numberOfLines={1}
+          numberOfLines={ownLine ? 2 : 1}
           ellipsizeMode="tail"
           style={{
             flexGrow: 1,

@@ -292,11 +292,26 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
               />
             )
           : undefined,
-      headerRight: () => {
-        return <CampusSelector />;
-      },
+      // At large text the campus goes under the title: next to it, it
+      // would be cut to "Se..."
+      headerTitle: isLarge
+        ? ({ children, tintColor }) => (
+            <View>
+              <Text
+                variant="largeTitle"
+                accessibilityRole="header"
+                keepWords
+                style={{ color: tintColor }}
+              >
+                {children}
+              </Text>
+              <CampusSelector />
+            </View>
+          )
+        : undefined,
+      headerRight: isLarge ? undefined : () => <CampusSelector />,
     });
-  }, [categoryFilterActive, navigation, showLogo]);
+  }, [categoryFilterActive, navigation, showLogo, isLarge]);
 
   const controlsAnimatedStyle = useAnimatedStyle(() => {
     const opacity = interpolate(
