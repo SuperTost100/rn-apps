@@ -1061,6 +1061,13 @@
     "feedbackNo": "No, non mi soddisfa",
     "feedbackYes": "Sì, mi soddisfa"
   },
+  "ticketInfo": {
+    "attachments": "Allegati",
+    "failedTitle": "Impossibile caricare il ticket",
+    "number": "Ticket {{id}}",
+    "opened": "Aperto",
+    "updated": "Ultimo aggiornamento"
+  },
   "ticketResolvedScreen": {
     "title": "Ticket risolto",
     "rateQuestion": "Come valuteresti il nostro servizio?",

@@ -1061,6 +1061,13 @@
     "feedbackNo": "No, I am not satisfied",
     "feedbackYes": "Yes, I am satisfied"
   },
+  "ticketInfo": {
+    "attachments": "Attachments",
+    "failedTitle": "Couldn't load the ticket",
+    "number": "Ticket {{id}}",
+    "opened": "Opened",
+    "updated": "Last update"
+  },
   "ticketResolvedScreen": {
     "title": "Ticket resolved",
     "rateQuestion": "How would you rate our service?",

@@ -8,56 +8,93 @@ import {
   View,
 } from 'react-native';
 
-import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
-import { faCalendar, faCircle } from '@fortawesome/free-regular-svg-icons';
-import { faCircleInfo, faHashtag } from '@fortawesome/free-solid-svg-icons';
-import { dateFormatter, formatDate } from '@polito/lib/core';
 import {
-  Card,
-  Icon,
-  Row,
+  APP_TIMEZONE,
+  getHtmlTextContent,
+  usePreferencesContext,
+} from '@polito/lib/core';
+import {
+  ActivityIndicator,
+  BottomBarSpacer,
+  InfoMessage,
+  ListItem,
+  OutlineIcon,
+  OverviewList,
+  RefreshControl,
+  Section,
+  SectionHeader,
   Text,
   type Theme,
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
-import { TicketStatus } from '@polito/student-api-client';
+import { TicketAttachment, TicketStatus } from '@polito/student-api-client';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import {
-  getTicketStatusGroup,
   isResolvedTicketStatus,
   useGetTicket,
   useMarkTicketAsClosed,
 } from '~/core/queries/ticketHooks';
+import { AppPreferences } from '~/core/types/preferences';
 
+import { DateTime } from 'luxon';
+
+import { formatFileSize, wrappableFileName } from '../../../utils/files';
 import { ServiceStackParamList } from '../../services/components/ServicesNavigator';
+import { useOpenTicketAttachment } from '../components/TicketAttachmentChip';
+import {
+  TicketStatusBadge,
+  useTicketStatusLabel,
+} from '../components/TicketStatusBadge';
 
 type Props = NativeStackScreenProps<ServiceStackParamList, 'TicketInfo'>;
 
-const InfoRow = ({
-  icon,
-  label,
-  value,
+/** A file of the thread as a row: tapping it downloads it and opens it */
+const AttachmentRow = ({
+  attachment,
+  ticketId,
+  replyId,
 }: {
-  icon: IconDefinition;
-  label: string;
-  value: string;
+  attachment: TicketAttachment;
+  ticketId: number;
+  replyId?: number;
 }) => {
-  const styles = useStylesheet(createStyles);
-  const { colors, fontSizes } = useTheme();
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { loading, open } = useOpenTicketAttachment({
+    attachment,
+    ticketId,
+    replyId,
+  });
+  const isImage = attachment.mimeType?.startsWith('image/');
+  const size = attachment.sizeInKiloBytes
+    ? formatFileSize(attachment.sizeInKiloBytes, 0)
+    : undefined;
   return (
-    <Row align="center" gap={2} style={styles.row}>
-      <Row align="center" gap={1.5} style={styles.rowLabel}>
-        <View style={styles.iconWrap}>
-          <Icon icon={icon} size={fontSizes.xs} color={colors.secondaryText} />
-        </View>
-        <Text style={styles.label}>{label}</Text>
-      </Row>
-      <Text variant="heading" style={styles.value}>
-        {value}
-      </Text>
-    </Row>
+    <ListItem
+      title={wrappableFileName(attachment.filename)}
+      multilineTitle
+      subtitle={size}
+      leadingItem={
+        <OutlineIcon
+          name={isImage ? 'card' : 'file'}
+          color={colors.secondaryText}
+        />
+      }
+      trailingItem={loading ? <ActivityIndicator /> : undefined}
+      isAction
+      showChevron={!loading}
+      accessibilityRole="button"
+      accessibilityLabel={[
+        t('ticketAttachments.open', { name: attachment.filename }),
+        size,
+      ]
+        .filter(Boolean)
+        .join(', ')}
+      accessibilityState={{ busy: loading }}
+      onPress={open}
+    />
   );
 };
 
@@ -66,6 +103,8 @@ export const TicketInfoScreen = ({ route, navigation }: Props) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { colors } = useTheme();
+  const { language } = usePreferencesContext<AppPreferences>();
+  const statusLabelOf = useTicketStatusLabel();
   const ticketQuery = useGetTicket(id);
   const ticket = ticketQuery.data;
   const refetchTicket = ticketQuery.refetch;
@@ -141,78 +180,134 @@ export const TicketInfoScreen = ({ route, navigation }: Props) => {
     navigation.setOptions({ headerRight });
   }, [navigation, headerRight]);
 
-  if (!ticket) {
-    return null;
-  }
+  const formatWhen = (date: Date) =>
+    DateTime.fromJSDate(date, { zone: APP_TIMEZONE })
+      .setLocale(language)
+      .toFormat('ccc d LLL yyyy, HH:mm');
+
+  // The files of the whole thread: the first message's, then each reply's
+  const attachments = ticket
+    ? [
+        ...ticket.attachments.map(attachment => ({
+          attachment,
+          replyId: undefined,
+        })),
+        ...ticket.replies.flatMap(reply =>
+          reply.attachments.map(attachment => ({
+            attachment,
+            replyId: reply.id,
+          })),
+        ),
+      ]
+    : [];
+
+  const subject = ticket ? getHtmlTextContent(ticket.subject).trim() : '';
+  const statusLabel = ticket ? statusLabelOf(ticket.status) : '';
+  const opened = ticket ? formatWhen(ticket.createdAt) : '';
+  const updated = ticket ? formatWhen(ticket.updatedAt) : '';
 
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.container}
+      refreshControl={<RefreshControl manual queries={[ticketQuery]} />}
     >
-      <Text variant="heading" style={styles.title}>
-        {ticket.subject}
-      </Text>
+      <Section>
+        <OverviewList
+          queries={ticketQuery}
+          skeleton={{ count: 3, leading: 'icon', trailing: 'none' }}
+          errorState={{ title: t('ticketInfo.failedTitle') }}
+          indented
+        >
+          {ticket
+            ? [
+                <ListItem
+                  key="subject"
+                  title={subject}
+                  multilineTitle
+                  // The status under the number: next to the subject it
+                  // would squeeze it into a narrow column
+                  subtitle={
+                    <View style={styles.subjectDetails}>
+                      <Text variant="secondaryText">
+                        {t('ticketInfo.number', { id: ticket.id })}
+                      </Text>
+                      <TicketStatusBadge status={ticket.status} />
+                    </View>
+                  }
+                  leadingItem={
+                    <OutlineIcon name="chat" color={colors.secondaryText} />
+                  }
+                  accessibilityLabel={[
+                    subject,
+                    t('ticketInfo.number', { id: ticket.id }),
+                    statusLabel,
+                  ].join(', ')}
+                />,
+                <ListItem
+                  key="opened"
+                  title={opened}
+                  subtitle={t('ticketInfo.opened')}
+                  leadingItem={
+                    <OutlineIcon name="calendar" color={colors.secondaryText} />
+                  }
+                  accessibilityLabel={`${t('ticketInfo.opened')}: ${opened}`}
+                />,
+                <ListItem
+                  key="updated"
+                  title={updated}
+                  subtitle={t('ticketInfo.updated')}
+                  leadingItem={
+                    <OutlineIcon name="clock" color={colors.secondaryText} />
+                  }
+                  accessibilityLabel={`${t('ticketInfo.updated')}: ${updated}`}
+                />,
+              ]
+            : []}
+        </OverviewList>
+      </Section>
 
-      <Card rounded spaced={false} style={styles.card}>
-        <InfoRow
-          icon={faCircle}
-          label={t('common.status')}
-          value={t(`tickets.status.${getTicketStatusGroup(ticket.status)}`)}
-        />
-        <InfoRow
-          icon={faHashtag}
-          label={t('ticketScreen.ticketNumber')}
-          value={`${ticket.id}`}
-        />
-        <InfoRow
-          icon={faCalendar}
-          label={t('common.createdAt')}
-          value={formatDateWithTime(ticket.createdAt)}
-        />
-        <InfoRow
-          icon={faCalendar}
-          label={t('common.updatedAt')}
-          value={formatDateWithTime(ticket.updatedAt)}
-        />
-      </Card>
+      {!!ticket && attachments.length > 0 && (
+        <Section accessible={false}>
+          <SectionHeader title={t('ticketInfo.attachments')} />
+          <OverviewList indented>
+            {attachments.map(({ attachment, replyId }) => (
+              <AttachmentRow
+                key={`${replyId ?? 'ticket'}-${attachment.id}`}
+                attachment={attachment}
+                ticketId={ticket.id}
+                replyId={replyId}
+              />
+            ))}
+          </OverviewList>
+        </Section>
+      )}
 
-      <View style={styles.infoMessage}>
-        <Icon
-          icon={faCircleInfo}
-          size={INFO_ICON_SIZE}
-          color={colors.infoText}
-          style={styles.infoMessageIcon}
-        />
-        <Text style={styles.infoMessageText}>
+      {canMarkResolved && (
+        <InfoMessage style={styles.hint} accessibilityRole="text">
           {t('ticketScreen.infoResolveHint')}
-        </Text>
-      </View>
+        </InfoMessage>
+      )}
+      <BottomBarSpacer />
     </ScrollView>
   );
 };
 
-const INFO_ICON_SIZE = 16;
-
-const formatDateWithTime = (date: Date) =>
-  `${formatDate(date)} - ${dateFormatter('HH:mm')(date)}`;
-
 const createStyles = ({
   spacing,
-  fontSizes,
   fontWeights,
   fontFamilies,
   colors,
-  shapes,
+  layout,
 }: Theme) =>
   StyleSheet.create({
+    // The first card starts 16 px under the header: 8 here, 8 its margin
     container: {
-      padding: spacing[5],
-      gap: spacing[2.5],
+      paddingTop: spacing[2],
     },
     markResolvedButton: {
       justifyContent: 'center',
-      paddingVertical: spacing[2],
+      minHeight: 48,
       paddingHorizontal: spacing[2],
     },
     markResolved: {
@@ -224,61 +319,14 @@ const createStyles = ({
     markResolvedDisabled: {
       color: colors.onDisabled,
     },
-    title: {
-      fontSize: fontSizes.xl,
-      fontWeight: fontWeights.semibold,
-      color: colors.heading,
-    },
-    card: {
-      marginVertical: 0,
-      padding: spacing[3],
-      gap: spacing[1.5],
-    },
-    row: {
-      width: '100%',
-    },
-    rowLabel: {
-      flexShrink: 0,
-    },
-    iconWrap: {
-      width: fontSizes.xs,
-      height: 20,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    label: {
-      fontSize: fontSizes.sm,
-      lineHeight: 20,
-      color: colors.secondaryText,
-    },
-    value: {
-      flex: 1,
-      textAlign: 'right',
-      fontSize: fontSizes.sm,
-      lineHeight: 20,
-      fontWeight: fontWeights.semibold,
-      color: colors.title,
-    },
-    infoMessage: {
-      flexDirection: 'row',
-      gap: spacing[4],
+    subjectDetails: {
       alignItems: 'flex-start',
-      backgroundColor: colors.infoBg,
-      borderWidth: 1,
-      borderColor: colors.infoText,
-      borderRadius: shapes.lg,
-      paddingHorizontal: 20,
-      paddingVertical: spacing[3],
+      gap: spacing[1],
     },
-    infoMessageIcon: {
-      marginTop: spacing[1],
-    },
-    infoMessageText: {
-      flex: 1,
-      fontFamily: fontFamilies.title,
-      fontSize: fontSizes.xs,
-      fontWeight: fontWeights.medium,
-      lineHeight: 16,
-      color: colors.infoText,
+    // 8 above as below a card, and space before the tab bar
+    hint: {
+      marginHorizontal: layout.gutter,
+      marginTop: spacing[2],
+      marginBottom: spacing[6],
     },
   });

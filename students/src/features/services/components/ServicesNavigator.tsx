@@ -159,7 +159,7 @@ export const ServicesNavigator = () => {
         component={TicketInfoScreen}
         getId={({ params: { id } }) => id.toString()}
         options={{
-          headerTitle: '',
+          headerTitle: t('ticketScreen.infoModalTitle'),
           headerBackTitle: t('ticketScreen.title'),
         }}
       />

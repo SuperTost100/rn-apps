@@ -21,15 +21,16 @@ interface TicketAttachmentChipProps {
   onBrand?: boolean;
 }
 
-/** A file of a ticket message: tapping it downloads it and opens it */
-export const TicketAttachmentChip = ({
+/**
+ * Downloads a file of a ticket message and opens it. `open` starts it; a
+ * failed download says so and the next `open` tries again.
+ */
+export const useOpenTicketAttachment = ({
   attachment,
   ticketId,
   replyId,
-  onBrand = false,
-}: TicketAttachmentChipProps) => {
+}: Pick<TicketAttachmentChipProps, 'attachment' | 'ticketId' | 'replyId'>) => {
   const { t } = useTranslation();
-  const styles = useStylesheet(createStyles);
   const { setFeedback } = useFeedbackContext();
   const [shouldOpen, setShouldOpen] = useState(false);
   const isReply = replyId !== undefined;
@@ -66,7 +67,29 @@ export const TicketAttachmentChip = ({
     );
   }, [shouldOpen, path, failed, setFeedback, t]);
 
-  const loading = shouldOpen && query.isFetching;
+  return {
+    loading: shouldOpen && query.isFetching,
+    open: () => {
+      if (failed) query.refetch();
+      setShouldOpen(true);
+    },
+  };
+};
+
+/** A file of a ticket message: tapping it downloads it and opens it */
+export const TicketAttachmentChip = ({
+  attachment,
+  ticketId,
+  replyId,
+  onBrand = false,
+}: TicketAttachmentChipProps) => {
+  const { t } = useTranslation();
+  const styles = useStylesheet(createStyles);
+  const { loading, open: openAttachment } = useOpenTicketAttachment({
+    attachment,
+    ticketId,
+    replyId,
+  });
   return (
     <Pressable
       accessibilityRole="button"
@@ -74,10 +97,7 @@ export const TicketAttachmentChip = ({
         name: attachment.filename,
       })}
       accessibilityState={{ busy: loading }}
-      onPress={() => {
-        if (failed) query.refetch();
-        setShouldOpen(true);
-      }}
+      onPress={openAttachment}
       style={styles.container}
     >
       <AttachmentChip
