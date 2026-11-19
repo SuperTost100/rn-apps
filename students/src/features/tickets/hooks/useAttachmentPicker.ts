@@ -12,6 +12,7 @@ import {
   types,
 } from '@react-native-documents/picker';
 
+import { pickedFileName } from '../../../utils/pickedFileName';
 import { Attachment } from '../../services/types/Attachment';
 
 /** The largest file a ticket or a reply takes, in bytes */
@@ -34,9 +35,6 @@ const codeOf = (e: unknown) =>
   typeof e === 'object' && e && 'code' in e
     ? String((e as { code: unknown }).code)
     : undefined;
-
-const photoName = (filename: string | null | undefined, mime: string) =>
-  filename || `${Date.now()}.${mime.split('/')[1] || 'jpg'}`;
 
 /**
  * Picks one attachment from files, the photo library or the camera. The size
@@ -90,7 +88,7 @@ export const useAttachmentPicker = (
           if (!res?.uri) return;
           accept({
             uri: res.uri,
-            name: res.name ?? t('common.unnamedFile'),
+            name: pickedFileName(t, { name: res.name, mime: res.type }),
             size: res.size ?? 0,
             type: res.type ?? 'application/octet-stream',
           });
@@ -108,7 +106,16 @@ export const useAttachmentPicker = (
               });
         accept({
           uri: picture.path,
-          name: photoName(picture.filename, picture.mime),
+          name: pickedFileName(t, {
+            name: picture.filename,
+            path: picture.path,
+            mime: picture.mime,
+            // The camera's photo is taken now
+            takenAt:
+              source === 'image'
+                ? (picture.creationDate ?? picture.modificationDate)
+                : undefined,
+          }),
           size: picture.size,
           type: picture.mime,
         });

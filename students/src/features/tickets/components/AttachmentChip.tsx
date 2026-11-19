@@ -114,8 +114,11 @@ const createStyles = ({ colors, shapes, spacing }: Theme) =>
     onBrand: {
       backgroundColor: shadeColor(colors.msgMe, -25),
     },
+    // From the name's own width: with flex 1 a bubble that hugs its text
+    // measured the name at no width and cut its second line
     text: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
       minWidth: 0,
     },
     // The plus glyph turned into a cross

@@ -23,6 +23,7 @@ import {
 } from '@react-native-documents/picker';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { pickedFileName } from '../../../utils/pickedFileName';
 import { TeachingStackParamList } from '../../teaching/components/TeachingNavigator';
 import { useCameraErrorHandler } from '../hooks/useCameraErrorHandler';
 import { Assignment } from '../types/Assignment';
@@ -55,8 +56,12 @@ export const CourseAssignmentUploadScreen = ({ navigation, route }: Props) => {
   const pickFile = async () => {
     try {
       const [response] = await pick();
+      const name = pickedFileName(t, {
+        name: response.name,
+        mime: response.type,
+      });
       const [localCopy] = await keepLocalCopy({
-        files: [{ uri: response.uri, fileName: response.name || '' }],
+        files: [{ uri: response.uri, fileName: name }],
         destination: 'cachesDirectory',
       });
       if (localCopy.status !== 'success') {
@@ -64,7 +69,7 @@ export const CourseAssignmentUploadScreen = ({ navigation, route }: Props) => {
       }
       handlePickedFile({
         uri: localCopy.localUri,
-        name: response.name || '',
+        name,
         size: response.size || 0,
         type: response.type || '',
       });

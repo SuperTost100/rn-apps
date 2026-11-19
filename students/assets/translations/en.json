@@ -1816,5 +1816,9 @@
     "version": "Version: {{version}} test {{build}}",
     "ssoNote": "Single Sign-On may open the official app if it is installed. Use your username and password instead.",
     "logoLabel": "Students test"
+  },
+  "pickedFile": {
+    "file": "File_{{date}}",
+    "photo": "Photo_{{date}}"
   }
 }
