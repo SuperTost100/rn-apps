@@ -43,7 +43,7 @@ export const NewOverlayScreen = ({ route, navigation }: Props) => {
   const { id } = route.params;
   const { t, i18n } = useTranslation();
   const styles = useStylesheet(createStyles);
-  const { spacing, shapes } = useTheme();
+  const { colors, spacing, shapes } = useTheme();
   const { bottom } = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const announcementsQuery = useGetAnnouncements();
@@ -95,14 +95,10 @@ export const NewOverlayScreen = ({ route, navigation }: Props) => {
         paddingHorizontal: spacing[5],
         paddingVertical: 0,
         paddingBottom: 0,
-        color: styles.body.color,
-        fontFamily: styles.body.fontFamily,
-        fontSize: styles.body.fontSize,
-        fontWeight: styles.body.fontWeight,
-        lineHeight: styles.body.lineHeight,
+        color: colors.prose,
       },
     }),
-    [announcement?.contents, spacing, styles.body],
+    [announcement?.contents, spacing, colors.prose],
   );
 
   const coverWidth = screenWidth - spacing[5] * 2;
@@ -186,7 +182,7 @@ export const NewOverlayScreen = ({ route, navigation }: Props) => {
   );
 };
 
-const createStyles = ({ colors, spacing, fontSizes, fontWeights }: Theme) =>
+const createStyles = ({ colors, spacing }: Theme) =>
   StyleSheet.create({
     screen: {
       backgroundColor: colors.background,
@@ -220,13 +216,5 @@ const createStyles = ({ colors, spacing, fontSizes, fontWeights }: Theme) =>
     date: {
       color: colors.secondaryText,
       paddingHorizontal: spacing[5],
-    },
-    body: {
-      color: colors.prose,
-      fontFamily: 'Montserrat-Regular',
-      fontSize: fontSizes.md,
-      fontStyle: 'normal',
-      fontWeight: fontWeights.normal,
-      lineHeight: fontSizes.md * 1.5,
     },
   });

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, TextStyle, View, useWindowDimensions } from 'react-native';
 import RenderHTML, {
   HTMLContentModel,
   HTMLElementModel,
@@ -237,11 +237,15 @@ const createCustomTextRenderer = (variant: string) => {
         }),
     };
 
+    // "Montserrat" names no font file on Android, which falls back to
+    // Roboto: in What's new the text takes the prose variant's own face
+    const { fontFamily, ...ownStyle }: TextStyle =
+      StyleSheet.flatten(props.style) ?? {};
+    const style =
+      variant === 'onboarding' ? ownStyle : { ...ownStyle, fontFamily };
+
     return (
-      <Text
-        selectable={variant !== 'onboarding'}
-        style={[props.style, dynamicStyle]}
-      >
+      <Text selectable={variant !== 'onboarding'} style={[style, dynamicStyle]}>
         {isTextNode ? spacedText : <TNodeChildrenRenderer tnode={tnode} />}
       </Text>
     );
@@ -333,16 +337,36 @@ export const HtmlView = ({ variant, props }: HtmlViewProps) => {
     fontSize: (style.fontSize ?? fontSizes.md) * scale,
   });
 
-  const processedSource =
-    variant === 'longProse' || (variant === 'cta' && isLarge)
-      ? {
-          ...props.source,
-          html:
-            'html' in props.source && props.source.html
-              ? wrapText(props.source.html)
-              : '',
-        }
-      : undefined;
+  // Text nodes go through the text renderer above, in the app's text
+  // variant and size, only when they sit in an element of their own
+  const wrapsText =
+    variant === 'longProse' ||
+    variant === 'onboarding' ||
+    (variant === 'cta' && isLarge);
+  const processedSource = wrapsText
+    ? {
+        ...props.source,
+        html:
+          'html' in props.source && props.source.html
+            ? wrapText(props.source.html)
+            : '',
+      }
+    : undefined;
+
+  // List bullets and numbers are drawn by the library: when the text goes
+  // through the text renderer, they take its size and line height, so the
+  // marker sits on the first line at every text size
+  const renderersProps = useMemo(() => {
+    if (!wrapsText) return undefined;
+    const markerTextStyle = {
+      fontSize: fontSizes.md * scale,
+      lineHeight: fontSizes.md * 1.5 * scale,
+    };
+    return {
+      ul: { markerTextStyle, enableDynamicMarkerBoxWidth: true },
+      ol: { markerTextStyle, enableDynamicMarkerBoxWidth: true },
+    };
+  }, [wrapsText, fontSizes.md, scale]);
 
   const renderers = useMemo(
     () => ({
@@ -397,6 +421,7 @@ export const HtmlView = ({ variant, props }: HtmlViewProps) => {
       enableExperimentalGhostLinesPrevention
       enableCSSInlineProcessing
       renderers={renderers}
+      renderersProps={{ ...renderersProps, ...props.renderersProps }}
       customHTMLElementModels={customHTMLElementModels}
     />
   );
