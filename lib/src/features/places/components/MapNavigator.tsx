@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -111,6 +112,7 @@ const MapNavigator = ({
   children,
   screenOptions,
 }: NativeStackNavigatorProps) => {
+  const { t } = useTranslation();
   const { state, navigation, descriptors, NavigationContent } =
     useNavigationBuilder<
       StackNavigationState<ParamListBase>,
@@ -276,6 +278,7 @@ const MapNavigator = ({
                                     <IOSBackChevron tintColor={tintColor} />
                                   )}
                                   onPress={navigation.goBack}
+                                  accessibilityLabel={t('common.goBack')}
                                   label={
                                     headerBackTitle ??
                                     previousDescriptor?.options.title
@@ -291,6 +294,7 @@ const MapNavigator = ({
                                 <HeaderBackButton
                                   tintColor={tintColor}
                                   onPress={navigation.goBack}
+                                  accessibilityLabel={t('common.goBack')}
                                   label={
                                     headerBackTitle ??
                                     previousDescriptor?.options.title

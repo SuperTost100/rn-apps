@@ -1,4 +1,5 @@
 import { ComponentProps, createContext, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { SystemBars, SystemBarsEntry } from 'react-native-edge-to-edge';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -114,21 +115,26 @@ export const AppHeader = ({
  */
 export const AppHeaderBackButton = (
   props: Omit<ComponentProps<typeof HeaderBackButton>, 'displayMode'>,
-) => (
-  <HeaderBackButton
-    {...props}
-    displayMode="minimal"
-    backImage={
-      IS_IOS
-        ? ({ tintColor }) => (
-            <View style={chevronStyles.box}>
-              <Icon icon={faChevronLeft} size={20} color={tintColor} />
-            </View>
-          )
-        : undefined
-    }
-  />
-);
+) => {
+  const { t } = useTranslation();
+  return (
+    <HeaderBackButton
+      // The library's own label is English whatever the app's language
+      accessibilityLabel={t('common.goBack')}
+      {...props}
+      displayMode="minimal"
+      backImage={
+        IS_IOS
+          ? ({ tintColor }) => (
+              <View style={chevronStyles.box}>
+                <Icon icon={faChevronLeft} size={20} color={tintColor} />
+              </View>
+            )
+          : undefined
+      }
+    />
+  );
+};
 
 const chevronStyles = StyleSheet.create({
   // The 24 px glyph box of the Android arrow, with the margin around it

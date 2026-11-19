@@ -309,7 +309,8 @@
     "withdraw": "Withdraw",
     "yesterday": "Yesterday",
     "allDay": "All day",
-    "live": "Live"
+    "live": "Live",
+    "goBack": "Go back"
   },
   "contactsScreen": {
     "clearSearch": "Clear search",

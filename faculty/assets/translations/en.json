@@ -263,7 +263,8 @@
     "warning": "Warning",
     "allDay": "All day",
     "live": "Live",
-    "more": "More"
+    "more": "More",
+    "goBack": "Go back"
   },
   "contactsScreen": {
     "cancelRecentSearch": "Remove",

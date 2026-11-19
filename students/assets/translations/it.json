@@ -309,7 +309,8 @@
     "withdraw": "Ritira",
     "yesterday": "Ieri",
     "allDay": "Tutto il giorno",
-    "live": "In diretta"
+    "live": "In diretta",
+    "goBack": "Torna indietro"
   },
   "contactsScreen": {
     "clearSearch": "Cancella ricerca",

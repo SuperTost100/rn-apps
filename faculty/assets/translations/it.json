@@ -274,7 +274,8 @@
     "warning": "Attenzione",
     "allDay": "Tutto il giorno",
     "live": "In diretta",
-    "more": "Altro"
+    "more": "Altro",
+    "goBack": "Torna indietro"
   },
   "contactsScreen": {
     "cancelRecentSearch": "Rimuovi",
