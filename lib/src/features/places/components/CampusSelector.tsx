@@ -26,6 +26,7 @@ export const CampusSelector = () => {
 
   return (
     <StatefulMenuView
+      style={{ maxWidth: '100%', flexShrink: 1 }}
       title={t('common.campus')}
       onPressAction={({ nativeEvent: { event: newCampusId } }) => {
         updatePreference(
@@ -41,19 +42,13 @@ export const CampusSelector = () => {
         })) ?? []
       }
     >
-      <Row
-        align="center"
-        mr={2}
-        gap={0.5}
-        style={ownLine ? undefined : { maxWidth: '73%' }}
-      >
+      <Row align="center" mr={2} gap={0.5} style={{ maxWidth: '100%' }}>
         <Icon icon={faSchool} color={color} />
         <Text
           variant="link"
           numberOfLines={ownLine ? 2 : 1}
           ellipsizeMode="tail"
           style={{
-            flexGrow: 1,
             flexShrink: 1,
             marginLeft: spacing[1],
             color,

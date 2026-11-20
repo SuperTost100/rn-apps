@@ -25,16 +25,17 @@ export const useTitlesStyles = (
   if (variant === 'inner') {
     const osScale = PixelRatio.getFontScale();
     const combined = Math.min(scale * osScale, MAX_COMBINED_TEXT_SCALE);
+    const titleFace = resolveFontFace(
+      fontFamilies.heading,
+      fontWeights.bold,
+      false,
+    );
     return {
       headerTitleStyle: {
-        // The Bold file itself: a heavier weight on the SemiBold file is
-        // drawn as synthetic bold on Android
-        fontFamily: resolveFontFace(
-          fontFamilies.heading,
-          fontWeights.bold,
-          false,
-        ).fontFamily,
-        fontWeight: fontWeights.bold,
+        // The Bold file itself: Android falls back to Roboto if a bold weight
+        // is requested on top of Montserrat-Bold
+        fontFamily: titleFace.fontFamily,
+        fontWeight: Platform.OS === 'android' ? 'normal' : fontWeights.bold,
         // The native header takes whole numbers only
         fontSize: Math.round((20 * combined) / osScale),
         color: colors.title,

@@ -25,6 +25,7 @@ import { useStylesheet } from '../hooks/useStylesheet';
 import { useTextScale } from '../hooks/useTextScale';
 import { useTheme } from '../hooks/useTheme';
 import { Theme } from '../types/Theme';
+import { resolveFontFace } from '../utils/font-face';
 import { ActivityIndicator } from './ActivityIndicator';
 import { ImageLoader } from './ImageLoader';
 import { Text, calculateValueOfPercentage } from './Text';
@@ -238,11 +239,9 @@ const createCustomTextRenderer = (variant: string) => {
     };
 
     // "Montserrat" names no font file on Android, which falls back to
-    // Roboto: in What's new the text takes the prose variant's own face
-    const { fontFamily, ...ownStyle }: TextStyle =
-      StyleSheet.flatten(props.style) ?? {};
-    const style =
-      variant === 'onboarding' ? ownStyle : { ...ownStyle, fontFamily };
+    // Roboto: strip it so Text resolves the bundled Montserrat file by weight
+    const style: TextStyle = { ...(StyleSheet.flatten(props.style) ?? {}) };
+    delete style.fontFamily;
 
     return (
       <Text selectable={variant !== 'onboarding'} style={[style, dynamicStyle]}>
@@ -325,11 +324,25 @@ export const wrapText = (html: string): string => {
   return domToHtml(dom);
 };
 
+const HTML_SYSTEM_FONTS = [
+  'Montserrat',
+  'Montserrat-Regular',
+  'Montserrat-Italic',
+  'Montserrat-Medium',
+  'Montserrat-SemiBold',
+  'Montserrat-Bold',
+  'Montserrat-BoldItalic',
+];
+
 export const HtmlView = ({ variant, props }: HtmlViewProps) => {
-  const { colors, palettes, spacing, fontSizes } = useTheme();
+  const { colors, palettes, spacing, fontSizes, fontFamilies } = useTheme();
   const { width } = useWindowDimensions();
   const styles = useStylesheet(createStyles);
   const { isLarge, scale } = useTextScale();
+  const bodyFace = useMemo(
+    () => resolveFontFace(fontFamilies.body, '400', false),
+    [fontFamilies.body],
+  );
   // Links and headings are drawn by the library, not by the renderers
   // below, so they get the in-app text size here
   const scaled = <T extends object>(style: T & { fontSize?: number }) => ({
@@ -341,6 +354,7 @@ export const HtmlView = ({ variant, props }: HtmlViewProps) => {
   // variant and size, only when they sit in an element of their own
   const wrapsText =
     variant === 'longProse' ||
+    variant === 'prose' ||
     variant === 'onboarding' ||
     (variant === 'cta' && isLarge);
   const processedSource = wrapsText
@@ -359,6 +373,7 @@ export const HtmlView = ({ variant, props }: HtmlViewProps) => {
   const renderersProps = useMemo(() => {
     if (!wrapsText) return undefined;
     const markerTextStyle = {
+      ...bodyFace,
       fontSize: fontSizes.md * scale,
       lineHeight: fontSizes.md * 1.5 * scale,
     };
@@ -366,7 +381,7 @@ export const HtmlView = ({ variant, props }: HtmlViewProps) => {
       ul: { markerTextStyle, enableDynamicMarkerBoxWidth: true },
       ol: { markerTextStyle, enableDynamicMarkerBoxWidth: true },
     };
-  }, [wrapsText, fontSizes.md, scale]);
+  }, [wrapsText, bodyFace, fontSizes.md, scale]);
 
   const renderers = useMemo(
     () => ({
@@ -390,13 +405,13 @@ export const HtmlView = ({ variant, props }: HtmlViewProps) => {
         selectable: variant !== 'onboarding',
         selectionColor: palettes.secondary[600],
       }}
-      systemFonts={['Montserrat']}
+      systemFonts={HTML_SYSTEM_FONTS}
       {...props}
       source={processedSource ?? props.source}
       baseStyle={{
         padding: spacing[4],
         color: colors.prose,
-        fontFamily: 'Montserrat',
+        fontFamily: bodyFace.fontFamily ?? 'Montserrat-Regular',
         fontSize: fontSizes.md,
         ...(props.baseStyle ?? {}),
       }}
@@ -427,10 +442,30 @@ export const HtmlView = ({ variant, props }: HtmlViewProps) => {
   );
 };
 
-const createStyles = ({ spacing, fontWeights, fontSizes }: Theme) =>
-  StyleSheet.create({
+const createStyles = ({
+  spacing,
+  fontFamilies,
+  fontWeights,
+  fontSizes,
+}: Theme) => {
+  const semiboldBody = resolveFontFace(
+    fontFamilies.body,
+    fontWeights.semibold,
+    false,
+  );
+  const boldHeading = resolveFontFace(
+    fontFamilies.heading,
+    fontWeights.bold,
+    false,
+  );
+  const semiboldHeading = resolveFontFace(
+    fontFamilies.heading,
+    fontWeights.semibold,
+    false,
+  );
+  return StyleSheet.create({
     paragraph: { marginBottom: spacing[0], marginTop: spacing[3] },
-    bold: { fontWeight: fontWeights.semibold },
+    bold: { ...semiboldBody },
     image: {
       width: '50%',
       justifyContent: 'flex-start',
@@ -440,38 +475,39 @@ const createStyles = ({ spacing, fontWeights, fontSizes }: Theme) =>
     },
     h1: {
       fontSize: fontSizes['2xl'],
-      fontWeight: fontWeights.bold,
+      ...boldHeading,
       marginTop: spacing[4],
       marginBottom: spacing[2],
     },
     h2: {
       fontSize: fontSizes.xl,
-      fontWeight: fontWeights.bold,
+      ...boldHeading,
       marginTop: spacing[4],
       marginBottom: spacing[2],
     },
     h3: {
       fontSize: fontSizes.lg,
-      fontWeight: fontWeights.semibold,
+      ...semiboldHeading,
       marginTop: spacing[3],
       marginBottom: spacing[1],
     },
     h4: {
       fontSize: fontSizes.md,
-      fontWeight: fontWeights.semibold,
+      ...semiboldHeading,
       marginTop: spacing[3],
       marginBottom: spacing[1],
     },
     h5: {
       fontSize: fontSizes.sm,
-      fontWeight: fontWeights.semibold,
+      ...semiboldHeading,
       marginTop: spacing[2],
       marginBottom: spacing[1],
     },
     h6: {
       fontSize: fontSizes.xs,
-      fontWeight: fontWeights.semibold,
+      ...semiboldHeading,
       marginTop: spacing[2],
       marginBottom: spacing[1],
     },
   });
+};

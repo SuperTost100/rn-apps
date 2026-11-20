@@ -16,6 +16,8 @@ import { UnreadBadge } from './UnreadBadge';
 
 export interface TabProps {
   selected?: boolean;
+  /** Hides the static underline when Tabs draws a shared sliding indicator */
+  hideUnderline?: boolean;
   textStyle?: StyleProp<TextStyle>;
   badge?: number | string;
 }
@@ -32,6 +34,7 @@ export const Tab = ({
   children,
   style,
   selected = false,
+  hideUnderline = false,
   textStyle,
   badge,
   accessibilityState,
@@ -61,7 +64,7 @@ export const Tab = ({
           {children}
         </Text>
         {!!badge && <UnreadBadge text={badge} />}
-        {selected && <View style={styles.underline} />}
+        {selected && !hideUnderline && <View style={styles.underline} />}
       </View>
     </TouchableHighlight>
   );

@@ -12,6 +12,7 @@ import { IS_IOS } from '../../core/constants';
 import { useStylesheet } from '../hooks/useStylesheet';
 import { useTheme } from '../hooks/useTheme';
 import { Theme } from '../types/Theme';
+import { popScreen } from '../utils/navigation';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -78,7 +79,7 @@ export const AppHeader = ({
             : back && (
                 <AppHeaderBackButton
                   tintColor={foreground}
-                  onPress={navigation.goBack}
+                  onPress={() => popScreen(navigation, route.key)}
                   style={styles.back}
                 />
               )}

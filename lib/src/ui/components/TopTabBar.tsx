@@ -15,6 +15,7 @@ export const TopTabBar = ({
   state,
   descriptors,
   navigation,
+  position,
 }: MaterialTopTabBarProps) => {
   const { colors, layout, spacing } = useTheme();
   // The same colour HeaderAccessory draws, so the fade blends into it
@@ -32,6 +33,7 @@ export const TopTabBar = ({
       <Tabs
         fadeColor={background}
         selectedIndexes={[state.index]}
+        indicatorPosition={position}
         contentContainerStyle={{
           // The label of the first tab lines up with the 16 px gutter
           paddingHorizontal: layout.gutter - spacing[3],

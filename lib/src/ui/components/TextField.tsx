@@ -130,10 +130,13 @@ export const TextField = ({
                 { borderColor, borderWidth },
                 disabled && styles.boxedDisabled,
               ]
-            : (focused || error) && {
-                borderBottomWidth: 2,
-                borderBottomColor: borderColor,
-              },
+            : [
+                { borderBottomWidth: 0 },
+                (focused || error) && {
+                  borderBottomWidth: 2,
+                  borderBottomColor: borderColor,
+                },
+              ],
           {
             textAlignVertical: numberOfLines === 1 ? 'center' : 'top',
           },
@@ -196,7 +199,6 @@ const createStyles = ({
       color: colors.prose,
       paddingHorizontal: layout.cardPadding,
       paddingVertical: spacing[2],
-      borderBottomWidth: 0,
     },
     boxedInput: {
       minHeight: controls.inputHeight,

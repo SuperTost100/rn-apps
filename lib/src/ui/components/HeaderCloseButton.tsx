@@ -2,9 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
+import { useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { useTheme } from '../hooks/useTheme';
+import { popScreen } from '../utils/navigation';
 import { Icon } from './Icon';
 
 const HeaderCloseButton = ({
@@ -14,10 +16,11 @@ const HeaderCloseButton = ({
 }) => {
   const { t } = useTranslation();
   const { spacing } = useTheme();
+  const route = useRoute();
 
   return (
     <Pressable
-      onPress={navigation.goBack}
+      onPress={() => popScreen(navigation, route.key)}
       accessibilityLabel={t('common.close')}
       accessibilityRole="button"
       style={{ padding: spacing['2'] }}

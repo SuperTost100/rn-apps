@@ -5,10 +5,12 @@ import {
   cloneElement,
   isValidElement,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import {
+  Animated,
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -29,10 +31,23 @@ interface Props {
    * into it over 48 px.
    */
   fadeColor?: string;
+  /**
+   * Continuous swipe position from MaterialTopTabBarProps. When given, a
+   * single underline slides smoothly between tabs while swiping.
+   */
+  indicatorPosition?: Animated.AnimatedInterpolation<number>;
+  /** Colour of the sliding underline (default: theme.colors.tabUnderline) */
+  indicatorColor?: string;
 }
 
 /** The width of the fade at a scrolling edge */
 const FADE_WIDTH = 48;
+/**
+ * Base width for the animated underline. Using 100 instead of 1 avoids
+ * subpixel rounding drift on non-integer Android densities (e.g. 2.75x
+ * rounds 1 dp to 3 px, which would widen a scaled bar by ~9%).
+ */
+const INDICATOR_BASE_WIDTH = 100;
 
 const EdgeFade = ({
   color,
@@ -85,16 +100,52 @@ export const Tabs = ({
   style,
   selectedIndexes,
   fadeColor,
+  indicatorPosition,
+  indicatorColor,
   onScroll,
   onLayout,
   onContentSizeChange,
   ...rest
 }: PropsWithChildren<ScrollViewProps & Props>) => {
-  const { spacing, layout } = useTheme();
+  const { colors, spacing, layout } = useTheme();
   const scrollRef = useRef<ScrollView>(null);
   const positions = useRef<Record<number, { x: number; width: number }>>({});
+  const [tabLayouts, setTabLayouts] = useState<
+    Record<number, { x: number; width: number }>
+  >({});
   const [viewport, setViewport] = useState({ x: 0, width: 0, content: 0 });
   const selectedIndex = selectedIndexOf(children, selectedIndexes);
+  const tabCount = Children.count(children);
+
+  const indicatorStyle = useMemo(() => {
+    if (!indicatorPosition || tabCount < 2) return null;
+    const inputRange: number[] = [];
+    const centers: number[] = [];
+    const scales: number[] = [];
+    for (let i = 0; i < tabCount; i++) {
+      const measured = tabLayouts[i];
+      if (!measured || measured.width <= 0) return null;
+      inputRange.push(i);
+      // A bar of width INDICATOR_BASE_WIDTH scaled around its center spans
+      // [x, x + width] when translated by x + width / 2 - BASE / 2
+      centers.push(measured.x + measured.width / 2 - INDICATOR_BASE_WIDTH / 2);
+      scales.push(measured.width / INDICATOR_BASE_WIDTH);
+    }
+    const translateX = indicatorPosition.interpolate({
+      inputRange,
+      outputRange: centers,
+      extrapolate: 'clamp',
+    });
+    const scaleX = indicatorPosition.interpolate({
+      inputRange,
+      outputRange: scales,
+      extrapolate: 'clamp',
+    });
+    return {
+      transform: [{ translateX }, { scaleX }],
+    };
+  }, [indicatorPosition, tabCount, tabLayouts]);
+  const hasAnimatedIndicator = indicatorStyle !== null;
 
   // Keep the selected tab in view, with room for the fade beside it
   useEffect(() => {
@@ -113,16 +164,32 @@ export const Tabs = ({
   }, [selectedIndex, viewport.width, viewport.content]);
 
   const items = Children.map(children, (c, i) => {
-    if (isValidElement(c) && selectedIndexes != null) {
-      c = cloneElement(c as ReactElement<TabProps>, {
-        selected: selectedIndexes.includes(i),
-      });
+    if (isValidElement(c)) {
+      const extra: Partial<TabProps> = {};
+      if (selectedIndexes != null) extra.selected = selectedIndexes.includes(i);
+      if (hasAnimatedIndicator) extra.hideUnderline = true;
+      if (Object.keys(extra).length > 0) {
+        c = cloneElement(c as ReactElement<TabProps>, extra);
+      }
     }
     return (
       <View
         onLayout={(e: LayoutChangeEvent) => {
           const { x, width } = e.nativeEvent.layout;
           positions.current[i] = { x, width };
+          if (indicatorPosition) {
+            setTabLayouts(prev => {
+              const cur = prev[i];
+              if (
+                cur &&
+                Math.abs(cur.x - x) < 0.5 &&
+                Math.abs(cur.width - width) < 0.5
+              ) {
+                return prev;
+              }
+              return { ...prev, [i]: { x, width } };
+            });
+          }
         }}
       >
         {c}
@@ -164,6 +231,16 @@ export const Tabs = ({
       {...rest}
     >
       {items}
+      {indicatorStyle && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.indicator,
+            { backgroundColor: indicatorColor ?? colors.tabUnderline },
+            indicatorStyle,
+          ]}
+        />
+      )}
     </ScrollView>
   );
 
@@ -196,5 +273,12 @@ const styles = StyleSheet.create({
   },
   right: {
     right: 0,
+  },
+  indicator: {
+    position: 'absolute',
+    left: 0,
+    bottom: 0,
+    width: INDICATOR_BASE_WIDTH,
+    height: 3,
   },
 });

@@ -188,20 +188,42 @@ const MapNavigator = ({
     };
   }, [cameraOptions]);
 
-  useEffect(() =>
-    // reaped from @react-navigation/native-stack/src/navigators/createNativeStackNavigator
-    // @ts-expect-error: there may not be a tab navigator in parent
-    navigation?.addListener?.('tabPress', e => {
-      const isFocused = navigation.isFocused();
-      requestAnimationFrame(() => {
-        if (state.index > 0 && isFocused && !e.defaultPrevented) {
-          navigation.dispatch({
-            ...StackActions.popToTop(),
-            target: state.key,
-          });
-        }
+  const poppedParentForRoute = useRef<string | null>(null);
+  const currentRouteKey = currentRoute.route.key;
+  useEffect(() => {
+    poppedParentForRoute.current = null;
+  }, [currentRouteKey]);
+
+  const handleBackPress = () => {
+    if (state.index > 0) {
+      navigation.dispatch({
+        ...StackActions.pop(),
+        source: currentRouteKey,
+        target: state.key,
       });
-    }),
+      return;
+    }
+    if (poppedParentForRoute.current === currentRouteKey) return;
+    poppedParentForRoute.current = currentRouteKey;
+    navigation.goBack();
+  };
+
+  useEffect(
+    () =>
+      // reaped from @react-navigation/native-stack/src/navigators/createNativeStackNavigator
+      // @ts-expect-error: there may not be a tab navigator in parent
+      navigation?.addListener?.('tabPress', e => {
+        const isFocused = navigation.isFocused();
+        requestAnimationFrame(() => {
+          if (state.index > 0 && isFocused && !e.defaultPrevented) {
+            navigation.dispatch({
+              ...StackActions.popToTop(),
+              target: state.key,
+            });
+          }
+        });
+      }),
+    [navigation, state.index, state.key],
   );
 
   const {
@@ -277,7 +299,7 @@ const MapNavigator = ({
                                   backImage={() => (
                                     <IOSBackChevron tintColor={tintColor} />
                                   )}
-                                  onPress={navigation.goBack}
+                                  onPress={handleBackPress}
                                   accessibilityLabel={t('common.goBack')}
                                   label={
                                     headerBackTitle ??
@@ -293,7 +315,7 @@ const MapNavigator = ({
                               ) : (
                                 <HeaderBackButton
                                   tintColor={tintColor}
-                                  onPress={navigation.goBack}
+                                  onPress={handleBackPress}
                                   accessibilityLabel={t('common.goBack')}
                                   label={
                                     headerBackTitle ??
