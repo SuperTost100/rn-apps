@@ -459,6 +459,7 @@ const DeadlineRow = ({ deadline }: { deadline: Deadline }) => {
     key: 'deadline-' + deadline.id,
     type: 'deadline',
     title: deadline.name,
+    deadlineType: deadline.type,
     start,
     end: start.plus({ hour: 1 }),
     startTimestamp: deadline.date.valueOf(),

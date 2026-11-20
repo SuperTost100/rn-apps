@@ -6,7 +6,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons';
 import {
@@ -260,7 +260,12 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
             icon={faEllipsisVertical}
             color={colors.link}
             size={fontSizes.lg}
-            adjustSpacing="right"
+            adjustSpacing={Platform.OS === 'ios' ? undefined : 'right'}
+            style={
+              Platform.OS === 'ios'
+                ? { minWidth: 36, minHeight: 36, padding: 6 }
+                : undefined
+            }
             accessibilityLabel={t('common.options')}
           />
         </MenuView>

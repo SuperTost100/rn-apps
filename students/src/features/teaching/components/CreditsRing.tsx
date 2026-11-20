@@ -95,11 +95,12 @@ export const CreditsRing = ({
         <Text
           variant="title"
           weight="bold"
+          numberOfLines={1}
           style={[styles.figure, { color: colors.title }]}
         >
           {`${hidden ? '--' : acquired}/${total}`}
         </Text>
-        <Text variant="caption" style={styles.unit}>
+        <Text variant="caption" numberOfLines={1} style={styles.unit}>
           {unit}
         </Text>
       </View>
@@ -112,11 +113,16 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 6,
   },
   figure: {
+    fontSize: 13,
+    lineHeight: 16,
     fontVariant: ['tabular-nums'],
   },
   unit: {
+    fontSize: 10,
+    lineHeight: 13,
     textTransform: 'none',
     letterSpacing: 0,
   },

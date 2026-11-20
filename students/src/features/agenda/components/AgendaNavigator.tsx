@@ -146,9 +146,9 @@ export const AgendaNavigator = () => {
         name="Deadline"
         component={DeadlineScreen}
         getId={({ params }) => `${params.item.id}`}
-        options={({ route }) => ({
-          headerTitle: route.params.item.title,
-        })}
+        options={{
+          headerTitle: t('common.deadline'),
+        }}
       />
       <Stack.Screen
         name="PlacesAgendaStack"

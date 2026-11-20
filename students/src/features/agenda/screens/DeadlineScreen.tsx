@@ -1,21 +1,29 @@
 import { useTranslation } from 'react-i18next';
-import { SafeAreaView, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { faLink } from '@fortawesome/free-solid-svg-icons';
-import { useOpenInAppLink, usePreferencesContext } from '@polito/lib/core';
+import {
+  APP_TIMEZONE,
+  useOpenInAppLink,
+  usePreferencesContext,
+} from '@polito/lib/core';
 import {
   BottomBarSpacer,
-  Icon,
+  Card,
   ListItem,
+  OutlineIcon,
   OverviewList,
+  StatusChip,
+  StatusChipTone,
+  Text,
   Theme,
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { DateTime } from 'luxon';
+
 import { AgendaStackParamList } from '../components/AgendaNavigator';
-import { EventHead } from '../components/EventHead';
 
 type Props = NativeStackScreenProps<AgendaStackParamList, 'Deadline'>;
 
@@ -33,40 +41,102 @@ export const DeadlineScreen = ({ route }: Props) => {
   const { language } = usePreferencesContext();
   const openInAppLink = useOpenInAppLink();
 
+  const dueDay = deadline.start.setZone(APP_TIMEZONE).startOf('day');
+  const today = DateTime.now().setZone(APP_TIMEZONE).startOf('day');
+  const diffDays = Math.round(dueDay.diff(today, 'days').days);
+
+  let statusLabel: string;
+  let statusTone: StatusChipTone = 'neutral';
+  if (diffDays < 0) {
+    statusLabel = t('deadlineScreen.passed');
+  } else if (diffDays === 0) {
+    statusLabel = t('deadlineScreen.dueToday');
+    statusTone = 'warning';
+  } else if (diffDays === 1) {
+    statusLabel = t('deadlineScreen.dueTomorrow');
+    statusTone = 'warning';
+  } else {
+    statusLabel = t('deadlineScreen.inDays', { count: diffDays });
+    statusTone = diffDays <= 7 ? 'info' : 'neutral';
+  }
+
+  const formattedDate = dueDay.setLocale(language).toFormat('cccc d LLLL yyyy');
+  const displayDate =
+    formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic">
-      <SafeAreaView>
-        <EventHead
-          caption={
-            deadline.deadlineType
-              ? `${t('agendaScreen.types.deadline')} · ${deadline.deadlineType}`
-              : t('agendaScreen.types.deadline')
-          }
-          date={deadline.start.setLocale(language).toFormat('ccc, d LLL yyyy')}
-        />
-        {deadline.url && (
-          <OverviewList indented style={styles.list}>
-            <ListItem
-              leadingItem={
-                <Icon icon={faLink} size={24} color={colors.secondaryText} />
-              }
-              title={t('deadlineScreen.openLink')}
-              subtitle={hostOf(deadline.url)}
-              accessibilityRole="link"
-              isAction
-              onPress={() => openInAppLink(deadline.url!)}
-            />
-          </OverviewList>
-        )}
-        <BottomBarSpacer />
-      </SafeAreaView>
+      <Card padded style={styles.card}>
+        <View style={styles.chips}>
+          <StatusChip label={statusLabel} tone={statusTone} />
+          {!!deadline.deadlineType && (
+            <StatusChip label={deadline.deadlineType} tone="neutral" />
+          )}
+        </View>
+        <Text variant="heading" accessibilityRole="header" style={styles.title}>
+          {deadline.title || t('agendaScreen.types.deadline')}
+        </Text>
+        <View
+          style={styles.dateRow}
+          accessible
+          accessibilityLabel={`${t('agendaScreen.types.deadline')}: ${displayDate}`}
+        >
+          <OutlineIcon name="calendar" size={20} color={colors.secondaryText} />
+          <Text variant="title" weight="semibold" style={styles.dateText}>
+            {displayDate}
+          </Text>
+        </View>
+      </Card>
+      {deadline.url && (
+        <OverviewList indented style={styles.list}>
+          <ListItem
+            leadingItem={
+              <OutlineIcon name="link" color={colors.secondaryText} />
+            }
+            trailingItem={
+              <OutlineIcon name="ext" size={20} color={colors.secondaryText} />
+            }
+            showChevron={false}
+            title={t('deadlineScreen.openLink')}
+            subtitle={hostOf(deadline.url)}
+            accessibilityRole="link"
+            isAction
+            onPress={() => openInAppLink(deadline.url!)}
+          />
+        </OverviewList>
+      )}
+      <BottomBarSpacer />
     </ScrollView>
   );
 };
 
-const createStyles = ({ spacing }: Theme) =>
+const createStyles = ({ colors, spacing }: Theme) =>
   StyleSheet.create({
-    list: {
+    card: {
       marginTop: spacing[4],
+      gap: spacing[3],
+    },
+    chips: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing[2],
+    },
+    title: {
+      color: colors.title,
+    },
+    dateRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing[2],
+      paddingTop: spacing[2],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.divider,
+    },
+    dateText: {
+      flexShrink: 1,
+      color: colors.prose,
+    },
+    list: {
+      marginTop: spacing[2],
     },
   });

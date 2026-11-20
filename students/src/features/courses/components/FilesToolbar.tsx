@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableHighlight, View } from 'react-native';
 
@@ -19,6 +20,8 @@ interface Props {
   /** The Folders / All files switch; left out inside a folder */
   view?: FilesView;
   onChangeView?: (view: FilesView) => void;
+  /** Shown on the left when `view` is omitted (e.g. the folder breadcrumb) */
+  leading?: ReactNode;
   sort: FileSortOrder;
   onPressSort: () => void;
   onPressSelect: () => void;
@@ -27,14 +30,14 @@ interface Props {
 }
 
 /**
- * One row above the files: the view switch on the left, the sort control
- * (showing the current order) and Select at the right edge. The labels are
- * the chip size, so the row fits a 360 dp phone in both languages; at large
- * text the right group moves under the switch as one piece.
+ * One row above the files: the view switch (or folder breadcrumb) on the
+ * left, the sort control (showing the current order) and Select at the right
+ * edge. At large text or long paths the right group wraps under as one piece.
  */
 export const FilesToolbar = ({
   view,
   onChangeView,
+  leading,
   sort,
   onPressSort,
   onPressSelect,
@@ -60,6 +63,7 @@ export const FilesToolbar = ({
               <TouchableHighlight
                 key={v}
                 underlayColor={colors.touchableHighlight}
+                hitSlop={{ top: 6, bottom: 6 }}
                 style={[styles.segment, active && styles.segmentActive]}
                 onPress={() => onChangeView(v)}
                 accessibilityRole="radio"
@@ -78,6 +82,8 @@ export const FilesToolbar = ({
             );
           })}
         </View>
+      ) : leading ? (
+        <View style={styles.leading}>{leading}</View>
       ) : (
         <View style={styles.spacer} />
       )}
@@ -85,6 +91,7 @@ export const FilesToolbar = ({
         <TextButton
           onPress={onPressSort}
           disabled={disabled}
+          hitSlop={{ top: 4, bottom: 4 }}
           accessibilityLabel={t('course.files.sortLabel', {
             order: t(`course.files.sort.${sort}`),
           })}
@@ -101,6 +108,7 @@ export const FilesToolbar = ({
         <TextButton
           onPress={onPressSelect}
           disabled={disabled}
+          hitSlop={{ top: 4, bottom: 4 }}
           accessibilityHint={t('course.files.selectHint')}
           style={[styles.button, styles.lastButton]}
         >
@@ -113,7 +121,7 @@ export const FilesToolbar = ({
   );
 };
 
-const createStyles = ({ colors, controls, layout, shapes, spacing }: Theme) =>
+const createStyles = ({ colors, layout, shapes, spacing }: Theme) =>
   StyleSheet.create({
     row: {
       flexDirection: 'row',
@@ -121,9 +129,13 @@ const createStyles = ({ colors, controls, layout, shapes, spacing }: Theme) =>
       alignItems: 'center',
       justifyContent: 'space-between',
       rowGap: spacing[1],
-      columnGap: spacing[1.5],
+      columnGap: spacing[2],
       paddingHorizontal: layout.gutter,
-      marginTop: spacing[3],
+      marginTop: spacing[2],
+    },
+    leading: {
+      flexShrink: 1,
+      minWidth: 0,
     },
     spacer: {
       flexGrow: 1,
@@ -135,7 +147,7 @@ const createStyles = ({ colors, controls, layout, shapes, spacing }: Theme) =>
       backgroundColor: colors.surfaceSunken,
     },
     segment: {
-      minHeight: controls.touchTarget - 6,
+      minHeight: 34,
       justifyContent: 'center',
       paddingHorizontal: spacing[2],
       borderRadius: shapes.sm,
@@ -155,6 +167,7 @@ const createStyles = ({ colors, controls, layout, shapes, spacing }: Theme) =>
       marginLeft: 'auto',
     },
     button: {
+      minHeight: 40,
       paddingHorizontal: spacing[1.5],
       marginRight: 0,
     },

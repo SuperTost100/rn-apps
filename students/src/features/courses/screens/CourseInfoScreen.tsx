@@ -55,7 +55,7 @@ import { CourseStatisticsFilterType } from '../components/CourseStatisticsFilter
 import { useCourseContext } from '../contexts/CourseContext';
 import { useCourseNextLectures } from '../hooks/useCourseNextLectures';
 import { CourseTabsParamList } from '../navigation/CourseNavigator';
-import { formatAcademicYear, uniqueShortcodeOf } from '../utils/courses';
+import { formatAcademicYear } from '../utils/courses';
 
 type StaffMember = Person & { courseRole: 'roleHolder' | 'roleCollaborator' };
 
@@ -159,12 +159,6 @@ export const CourseInfoScreen = () => {
       pop: true,
     });
   };
-
-  const openSettings = () =>
-    navigation.navigate('CoursePreferences', {
-      courseId,
-      uniqueShortcode: uniqueShortcodeOf(courseId, coursesQuery.data),
-    });
 
   const period = `${course?.teachingPeriod ?? '--'} - ${course?.year ?? '--'}`;
   const periodBlock = (
@@ -397,21 +391,6 @@ export const CourseInfoScreen = () => {
                   disabled={!course.shortcode}
                 />
               </List>
-            </Card>
-          </View>
-
-          <View style={styles.section}>
-            <SectionHeader title={t('course.info.settingsSection')} />
-            <Card>
-              <ListItem
-                leadingItem={
-                  <OutlineIcon name="gear" color={colors.secondaryText} />
-                }
-                title={t('navigation.courseSettings')}
-                subtitle={t('course.info.settingsText')}
-                isAction
-                onPress={openSettings}
-              />
             </Card>
           </View>
         </>

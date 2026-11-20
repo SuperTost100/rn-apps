@@ -29,6 +29,7 @@ import {
   TextButton,
   Theme,
   TranslucentTextField,
+  popScreen,
   useStylesheet,
 } from '@polito/lib/ui';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
@@ -221,7 +222,7 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
     } else if (folderId) {
       setCourseHeader(owner, {
         kind: 'back',
-        onBack: () => navigation.goBack(),
+        onBack: () => popScreen(navigation, owner),
         label: t('course.files.backLabel'),
       });
     } else {
@@ -338,14 +339,16 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
   // --- Layout ---
 
   const showControls = states.status === 'loading' || states.status === 'ready';
+  const crumbsInToolbar = showControls && !search.trim() && !isSelecting;
   const crumbs = folderHit ? (
     <View
-      style={styles.crumbs}
+      style={crumbsInToolbar ? styles.crumbsInline : styles.crumbs}
       accessibilityRole="toolbar"
       accessibilityLabel={t('course.files.pathLabel')}
     >
       <TextButton
-        style={styles.crumbButton}
+        hitSlop={{ top: 4, bottom: 4 }}
+        style={[styles.crumbButton, crumbsInToolbar && styles.crumbFirstInline]}
         onPress={() => navigation.popToTop()}
       >
         {t('course.files.title')}
@@ -361,6 +364,7 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
             {last ? (
               <Text
                 variant="secondaryText"
+                numberOfLines={1}
                 style={styles.crumbCurrent}
                 accessibilityLabel={t('course.files.currentFolder', { name })}
               >
@@ -368,6 +372,7 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
               </Text>
             ) : (
               <TextButton
+                hitSlop={{ top: 4, bottom: 4 }}
                 style={styles.crumbButton}
                 onPress={() =>
                   navigation.popTo('CourseFolder', {
@@ -460,12 +465,19 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
     body = (
       <>
         {latest.length > 0 && !isSelecting && (
-          <View style={styles.section}>
+          <View style={styles.firstSection}>
             <SectionHeader title={t('course.files.latest')} />
             {listCard(latest, true)}
           </View>
         )}
-        <View style={[styles.section, isSelecting && styles.firstBlock]}>
+        <View
+          style={[
+            latest.length > 0 && !isSelecting
+              ? styles.section
+              : styles.firstSection,
+            isSelecting && styles.firstBlock,
+          ]}
+        >
           {!isSelecting && (
             <SectionHeader
               title={
@@ -535,6 +547,7 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
           ) : (
             <FilesToolbar
               view={folderId ? undefined : view}
+              leading={folderId ? crumbs : undefined}
               onChangeView={v =>
                 updatePreference(
                   'filesScreen',
@@ -554,7 +567,7 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
           )}
         </>
       )}
-      {crumbs}
+      {!crumbsInToolbar && crumbs}
       {body}
     </>
   );
@@ -611,11 +624,10 @@ const createStyles = ({ colors, layout, shapes, spacing }: Theme) =>
     screen: {
       flex: 1,
     },
-    // The first block sits 16 px under the tab row
     // The field keeps a 12 px margin of its own
     search: {
       paddingHorizontal: layout.gutter - spacing[3],
-      paddingTop: spacing[4],
+      paddingTop: spacing[3],
     },
     searchField: {
       borderRadius: shapes.lg,
@@ -624,10 +636,13 @@ const createStyles = ({ colors, layout, shapes, spacing }: Theme) =>
       marginTop: spacing[2],
     },
     firstCard: {
-      marginTop: spacing[4],
+      marginTop: spacing[3],
+    },
+    firstSection: {
+      marginTop: spacing[3],
     },
     section: {
-      marginTop: spacing[6],
+      marginTop: layout.sectionGap,
     },
     selectionRow: {
       flexDirection: 'row',
@@ -652,20 +667,31 @@ const createStyles = ({ colors, layout, shapes, spacing }: Theme) =>
       flexWrap: 'wrap',
       alignItems: 'center',
       paddingHorizontal: layout.gutter - spacing[1],
-      marginTop: spacing[2],
+      marginTop: spacing[1],
+    },
+    crumbsInline: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
     },
     crumb: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing[1],
+      flexShrink: 1,
     },
     crumbButton: {
+      minHeight: 40,
       paddingHorizontal: spacing[1],
       marginRight: 0,
+    },
+    crumbFirstInline: {
+      marginLeft: -spacing[1],
     },
     crumbCurrent: {
       color: colors.title,
       paddingHorizontal: spacing[1],
+      flexShrink: 1,
     },
     resultCount: {
       paddingHorizontal: layout.gutter,

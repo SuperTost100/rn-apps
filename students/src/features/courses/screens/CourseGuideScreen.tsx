@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Platform, SafeAreaView, ScrollView } from 'react-native';
+import { SafeAreaView, ScrollView } from 'react-native';
 
 import {
   BottomBarSpacer,
@@ -48,7 +48,6 @@ export const CourseGuideScreen = ({ route }: Props) => {
             gapped
             style={{
               marginVertical: spacing[2],
-              marginHorizontal: Platform.select({ ios: spacing[4] }),
             }}
           >
             {guideSections.map((section, i) => (

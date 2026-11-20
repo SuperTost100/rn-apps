@@ -241,8 +241,11 @@ export const ServicesScreen = () => {
 
   const renderRow = (row: ServiceRow): ReactElement => {
     const isExternal = row.id === 'mail';
+    // When an unread count badge is shown, omit the duplicate status count
+    // visually while keeping row.status in the screen-reader label
+    const visibleStatus = row.unread ? undefined : row.status;
     // At large text the status moves under the name, so neither is squeezed
-    const statusInTrail = !!row.status && !isLarge;
+    const statusInTrail = !!visibleStatus && !isLarge;
     const trailing =
       statusInTrail || row.unread || isExternal ? (
         <View style={styles.trailing}>
@@ -252,7 +255,7 @@ export const ServicesScreen = () => {
               numberOfLines={2}
               style={styles.status}
             >
-              {row.status}
+              {visibleStatus}
             </Text>
           )}
           {!!row.unread && <UnreadBadge text={row.unread} />}
@@ -265,7 +268,7 @@ export const ServicesScreen = () => {
       <ListItem
         key={row.id}
         title={row.name}
-        subtitle={isLarge ? row.status : undefined}
+        subtitle={isLarge ? visibleStatus : undefined}
         leadingItem={
           <OutlineIcon name={row.icon} color={colors.secondaryText} />
         }

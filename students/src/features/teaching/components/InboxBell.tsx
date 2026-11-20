@@ -21,7 +21,7 @@ interface Props {
  */
 export const InboxBell = ({ color }: Props) => {
   const { t } = useTranslation();
-  const { controls } = useTheme();
+  const { colors, controls } = useTheme();
   const navigation =
     useNavigation<NativeStackNavigationProp<TeachingStackParamList>>();
   const { counts, notificationsQuery, messagesQuery, ticketsQuery } =
@@ -31,12 +31,11 @@ export const InboxBell = ({ color }: Props) => {
   const unread = counts.all;
 
   return (
-    <View>
+    <View style={styles.container}>
       <IconButton
         icon={faBell}
         color={color}
         size={controls.iconSize}
-        adjustSpacing="right"
         accessibilityLabel={
           unread
             ? t('inboxScreen.bellLabelUnread', { count: unread })
@@ -45,8 +44,11 @@ export const InboxBell = ({ color }: Props) => {
         onPress={() => navigation.navigate('Inbox')}
       />
       {unread > 0 && (
-        <View pointerEvents="none" style={styles.badge}>
-          <UnreadBadge text={unread} />
+        <View
+          pointerEvents="none"
+          style={[styles.badge, { borderColor: colors.header }]}
+        >
+          <UnreadBadge text={unread > 99 ? '99+' : unread} isNumeric />
         </View>
       )}
     </View>
@@ -54,12 +56,16 @@ export const InboxBell = ({ color }: Props) => {
 };
 
 const styles = StyleSheet.create({
-  // Anchored by its bottom edge just below the top of the bell, so a badge
-  // that grows with the text size grows upwards, over the handle only, and
-  // stays inside the screen on the right
+  container: {
+    position: 'relative',
+  },
+  // Overlapping the upper-right shoulder of the bell inside its 48 px box,
+  // with a header-coloured ring separating the red pill from the bell stroke
   badge: {
     position: 'absolute',
-    right: -4,
-    bottom: '62%',
+    top: 3,
+    right: 0,
+    borderWidth: 2,
+    borderRadius: 999,
   },
 });

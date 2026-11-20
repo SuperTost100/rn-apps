@@ -211,7 +211,7 @@ export const TeachingNavigator = () => {
         name="Lecture"
         component={LectureScreen}
         getId={({ params }) => `${params.item.courseId}${params.item.id}`}
-        options={{ headerTitle: t('common.lecture') }}
+        options={({ route }) => ({ headerTitle: route.params.item.title })}
       />
       <Stack.Screen
         name="Booking"

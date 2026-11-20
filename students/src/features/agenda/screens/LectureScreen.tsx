@@ -1,27 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Dimensions,
   ListRenderItemInfo,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native';
 
-import { faLocationDot } from '@fortawesome/free-solid-svg-icons';
 import { usePreferencesContext } from '@polito/lib/core';
+import { courseColors } from '@polito/lib/features/courses';
 import { useGetPerson } from '@polito/lib/features/people';
 import { resolvePlaceId } from '@polito/lib/features/places';
 import {
-  BottomBarSpacer,
+  BottomActionBar,
   CourseTile,
   CtaButton,
-  CtaButtonContainer,
-  CtaButtonSpacer,
-  GlobalStyles,
-  Icon,
   ListItem,
+  OutlineIcon,
   OverviewList,
   PersonListItem,
   Swiper,
@@ -80,20 +76,8 @@ export const LectureScreen = ({ route, navigation }: Props) => {
     setIsFullScreen(value);
   };
 
-  const [width, setWidth] = useState(Dimensions.get('screen').width);
-  const [height, setHeight] = useState(Dimensions.get('screen').height);
-  useEffect(() => {
-    const updateDimensions = () => {
-      const { width: newWidth, height: newHeight } = Dimensions.get('screen');
-      setWidth(newWidth);
-      setHeight(newHeight);
-    };
-    const subscription = Dimensions.addEventListener(
-      'change',
-      updateDimensions,
-    );
-    return () => subscription.remove();
-  }, []);
+  const { width, height } = useWindowDimensions();
+  const inlineVideoMaxHeight = Math.min((width / 16) * 9, height * 0.55);
 
   const renderItem = ({
     item,
@@ -102,8 +86,9 @@ export const LectureScreen = ({ route, navigation }: Props) => {
     return (
       <View
         style={{
-          width: isFullScreen ? width : Dimensions.get('window').width,
+          width,
           height: isFullScreen ? height : undefined,
+          maxHeight: isFullScreen ? undefined : inlineVideoMaxHeight,
           display: isFullScreen && index !== currentIndex ? 'none' : 'flex',
         }}
       >
@@ -135,21 +120,29 @@ export const LectureScreen = ({ route, navigation }: Props) => {
     );
   }, [associatedVirtualClassrooms, currentIndex, virtualClassrooms]);
 
+  const getOrCreateCoursePrefs = () =>
+    coursePrefs ?? {
+      color: lecture.color ?? courseColors[0].color,
+      icon: lecture.icon,
+      isHidden: false,
+      isHiddenInAgenda: false,
+    };
+
   const changeEventVisibility = () => {
-    if (!lecture.uniqueShortcode || !coursePrefs) {
+    if (!lecture.uniqueShortcode) {
       return;
     }
-
+    const basePrefs = getOrCreateCoursePrefs();
     const cleanedSingleEvents = cleanupPastSingleEvents(
-      coursePrefs.singleItemsToHideInAgenda,
+      basePrefs.singleItemsToHideInAgenda,
     );
 
     updatePreference('courses', {
       ...coursesPrefs,
-      [lecture?.uniqueShortcode]: {
-        ...coursePrefs,
+      [lecture.uniqueShortcode]: {
+        ...basePrefs,
         itemsToHideInAgenda: [
-          ...(coursePrefs.itemsToHideInAgenda || []),
+          ...(basePrefs.itemsToHideInAgenda || []),
           {
             start: lecture.fromTime,
             end: lecture.toTime,
@@ -164,18 +157,18 @@ export const LectureScreen = ({ route, navigation }: Props) => {
   };
 
   const changeSingleEventVisibility = () => {
-    if (!lecture.uniqueShortcode || !coursePrefs) {
+    if (!lecture.uniqueShortcode) {
       return;
     }
-
+    const basePrefs = getOrCreateCoursePrefs();
     const cleanedSingleEvents = cleanupPastSingleEvents(
-      coursePrefs.singleItemsToHideInAgenda,
+      basePrefs.singleItemsToHideInAgenda,
     );
 
     updatePreference('courses', {
       ...coursesPrefs,
-      [lecture?.uniqueShortcode]: {
-        ...coursePrefs,
+      [lecture.uniqueShortcode]: {
+        ...basePrefs,
         singleItemsToHideInAgenda: [
           ...cleanedSingleEvents,
           {
@@ -197,124 +190,129 @@ export const LectureScreen = ({ route, navigation }: Props) => {
     );
   };
 
+  const liveColor = coursePrefs?.color ?? lecture.color;
+  const liveIcon = coursePrefs?.icon ?? lecture.icon;
+
   return (
-    <>
+    <View style={styles.screen}>
       <ScrollView
+        style={styles.screen}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={GlobalStyles.fillHeight}
         scrollEnabled={!isFullScreen}
       >
-        <SafeAreaView style={{ flex: 1 }}>
-          {playingVC &&
-            playingVC.length === 1 &&
-            playingVC[0] &&
-            isRecordedVC(playingVC[0]) && (
+        {playingVC &&
+          playingVC.length === 1 &&
+          playingVC[0] &&
+          isRecordedVC(playingVC[0]) && (
+            <View
+              style={
+                isFullScreen ? undefined : { maxHeight: inlineVideoMaxHeight }
+              }
+            >
               <VideoPlayer
                 source={{ uri: playingVC[0].videoUrl }}
                 toggleFullScreen={toggleFullScreen}
                 poster={playingVC[0].coverUrl ?? undefined}
               />
-            )}
-          {playingVC && playingVC.length > 1 && (
-            <View
-              style={{
-                height: isFullScreen ? '100%' : 'auto',
-                width: isFullScreen ? '100%' : 'auto',
-              }}
-            >
-              <Swiper
-                isFullScreen={isFullScreen}
-                items={playingVC}
-                renderItem={renderItem}
-                keyExtractor={item => item.id.toString()}
-                onIndexChanged={handleSetCurrentPageIndex}
-              />
             </View>
           )}
+        {playingVC && playingVC.length > 1 && (
+          <View
+            style={{
+              height: isFullScreen ? '100%' : 'auto',
+              width: isFullScreen ? '100%' : 'auto',
+            }}
+          >
+            <Swiper
+              isFullScreen={isFullScreen}
+              items={playingVC}
+              renderItem={renderItem}
+              keyExtractor={item => item.id.toString()}
+              onIndexChanged={handleSetCurrentPageIndex}
+            />
+          </View>
+        )}
 
-          {/* playingVC && isLiveVC(playingVC[0]) && (
-          // TODO: handle live VC
-            <View />
-            <CtaButton title={t('courseVirtualClassroomScreen.liveCta')} action={Linking.openURL(lecture.)}/>
-          ) */}
-          <EventHead
-            caption={lecture.description || t('common.lecture')}
-            subtitle={currentVideoTitle}
-            date={lecture.start.setLocale(language).toFormat('ccc, d LLL yyyy')}
-            time={`${lecture.fromTime} - ${lecture.toTime}`}
-          />
-          <OverviewList indented style={styles.list}>
-            {lecture?.place && (
-              <ListItem
-                leadingItem={
-                  <Icon
-                    icon={faLocationDot}
-                    size={24}
-                    color={colors.secondaryText}
-                  />
-                }
-                title={lecture.place.name || '-'}
-                subtitle={t('lectureScreen.roomSubtitle')}
-                accessibilityLabel={t('lectureScreen.roomLabel', {
-                  room: lecture.place.name,
-                })}
-                isAction
-                onPress={() => {
-                  navigation.navigate(placesStack(navigation), {
-                    screen: 'Place',
-                    params: {
-                      placeId: resolvePlaceId(lecture.place!),
-                      isCrossNavigation: true,
-                    },
-                  });
-                }}
-              />
-            )}
-            {teacherQuery.data && (
-              <PersonListItem
-                person={teacherQuery.data}
-                subtitle={t('common.teacher')}
-              />
-            )}
+        {/* playingVC && isLiveVC(playingVC[0]) && (
+        // TODO: handle live VC
+          <View />
+          <CtaButton title={t('courseVirtualClassroomScreen.liveCta')} action={Linking.openURL(lecture.)}/>
+        ) */}
+        <EventHead
+          caption={t('common.lecture')}
+          subtitle={currentVideoTitle || lecture.description || undefined}
+          date={lecture.start.setLocale(language).toFormat('ccc, d LLL yyyy')}
+          time={`${lecture.fromTime} - ${lecture.toTime}`}
+        />
+        <OverviewList indented style={styles.list}>
+          {lecture?.place && (
             <ListItem
-              title={t('lectureScreen.openCourse')}
-              subtitle={t('lectureScreen.openCourseSubtitle')}
-              accessibilityLabel={t('lectureScreen.openCourseLabel', {
-                course: lecture.title,
-              })}
               leadingItem={
-                <CourseTile color={lecture.color} icon={lecture.icon} />
+                <OutlineIcon name="pin" color={colors.secondaryText} />
               }
-              linkTo={{
-                screen: 'Course',
-                params: { id: lecture.courseId },
+              title={lecture.place.name || '-'}
+              subtitle={t('lectureScreen.roomSubtitle')}
+              accessibilityLabel={t('lectureScreen.roomLabel', {
+                room: lecture.place.name,
+              })}
+              isAction
+              onPress={() => {
+                navigation.navigate(placesStack(navigation), {
+                  screen: 'Place',
+                  params: {
+                    placeId: resolvePlaceId(lecture.place!),
+                    isCrossNavigation: true,
+                  },
+                });
               }}
             />
-          </OverviewList>
-          <CtaButtonSpacer />
-          <BottomBarSpacer />
-        </SafeAreaView>
+          )}
+          {teacherQuery.data && (
+            <PersonListItem
+              person={teacherQuery.data}
+              subtitle={t('common.teacher')}
+            />
+          )}
+          <ListItem
+            title={t('lectureScreen.openCourse')}
+            subtitle={t('lectureScreen.openCourseSubtitle')}
+            accessibilityLabel={t('lectureScreen.openCourseLabel', {
+              course: lecture.title,
+            })}
+            leadingItem={<CourseTile color={liveColor} icon={liveIcon} />}
+            linkTo={{
+              screen: 'Course',
+              params: { id: lecture.courseId },
+            }}
+          />
+        </OverviewList>
       </ScrollView>
-      <CtaButtonContainer absolute>
-        <CtaButton
-          title={t('lectureScreen.hideEventButtonTitle')}
-          action={hideEvent}
-          variant="outlined"
-          destructive
-          absolute={false}
-          containerStyle={{
-            paddingVertical: 0,
-            display: isFullScreen ? 'none' : undefined,
-          }}
-        />
-      </CtaButtonContainer>
-    </>
+      {!isFullScreen && (
+        <BottomActionBar>
+          <CtaButton
+            title={t('lectureScreen.hideEventButtonTitle')}
+            action={hideEvent}
+            variant="outlined"
+            destructive
+            absolute={false}
+            containerStyle={styles.actionButton}
+          />
+        </BottomActionBar>
+      )}
+    </View>
   );
 };
 
 const createStyles = ({ spacing }: Theme) =>
   StyleSheet.create({
+    screen: {
+      flex: 1,
+    },
     list: {
       marginTop: spacing[4],
+      marginBottom: spacing[4],
+    },
+    actionButton: {
+      padding: 0,
     },
   });

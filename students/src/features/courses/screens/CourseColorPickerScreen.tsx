@@ -16,6 +16,7 @@ import {
   OverviewList,
   Section,
   SectionHeader,
+  resolveFontFace,
   useBottomBarAwareStyles,
   useTheme,
 } from '@polito/lib/ui';
@@ -40,7 +41,8 @@ type Props = NativeStackScreenProps<
 
 export const CourseColorPickerScreen = ({ route, navigation }: Props) => {
   const { t } = useTranslation();
-  const { spacing, colors } = useTheme();
+  const { spacing, colors, fontFamilies } = useTheme();
+  const bodyFace = resolveFontFace(fontFamilies.body, '400', false);
   const bottomBarStyles = useBottomBarAwareStyles(true);
   const styles = createStyles({ spacing, colors, bottomBarStyles });
   const {
@@ -164,12 +166,12 @@ export const CourseColorPickerScreen = ({ route, navigation }: Props) => {
                         }}
                         inputStyle={{
                           color: colors.prose,
-                          fontFamily: 'Montserrat',
+                          ...bodyFace,
                         }}
                         inputTitleStyle={{
                           color: colors.title,
                           fontSize: 14,
-                          fontFamily: 'Montserrat',
+                          ...bodyFace,
                         }}
                         iconColor={colors.link}
                         inputProps={{

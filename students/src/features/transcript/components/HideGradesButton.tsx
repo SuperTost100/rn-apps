@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, TouchableHighlight, View } from 'react-native';
+import { Platform, StyleSheet, TouchableHighlight, View } from 'react-native';
 
 import { faEye, faEyeSlash } from '@fortawesome/free-regular-svg-icons';
 import { usePreferencesContext } from '@polito/lib/core';
@@ -57,16 +57,27 @@ export const useGradeMask = () => {
 
 const createStyles = ({ controls, shapes, spacing }: Theme) =>
   StyleSheet.create({
-    button: {
-      minHeight: controls.touchTarget,
-      justifyContent: 'center',
-      paddingHorizontal: spacing[3],
-      marginRight: -spacing[3],
-      borderRadius: shapes.md,
-    },
+    button: Platform.select({
+      // On iOS the native header wraps headerRight in its own bar-item capsule:
+      // keeping symmetric padding and natural height centres icon and label
+      ios: {
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: spacing[2],
+        paddingVertical: spacing[1],
+        borderRadius: shapes.md,
+      },
+      default: {
+        minHeight: controls.touchTarget,
+        justifyContent: 'center',
+        paddingHorizontal: spacing[3],
+        marginRight: -spacing[3],
+        borderRadius: shapes.md,
+      },
+    }),
     content: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing[2],
+      gap: spacing[1.5],
     },
   });
