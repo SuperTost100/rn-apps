@@ -15,6 +15,7 @@ import {
   StatusChip,
   Text,
   type Theme,
+  popScreen,
   useHideTabs,
   useStylesheet,
 } from '@polito/lib/ui';
@@ -42,7 +43,7 @@ const MODAL_QUERY_KEY = ['messages', 'modal'];
  * Leaving it in any way (Got it, Open the inbox, the close button, back)
  * marks it read on the server, so it does not come back at the next launch.
  */
-export const UnreadMessagesModal = ({ navigation }: Props) => {
+export const UnreadMessagesModal = ({ navigation, route }: Props) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { bottom } = useSafeAreaInsets();
@@ -55,10 +56,20 @@ export const UnreadMessagesModal = ({ navigation }: Props) => {
   // Kept for the cleanup, which runs after the list may have changed
   const shown = useRef<Message | undefined>(undefined);
   shown.current = message ?? shown.current;
+  const dismissing = useRef(false);
+
+  const dismiss = () => {
+    if (dismissing.current) return;
+    dismissing.current = true;
+    popScreen(navigation, route.key);
+  };
 
   useEffect(() => {
-    if (!message) navigation.goBack();
-  }, [message, navigation]);
+    if (!message && !dismissing.current) {
+      dismissing.current = true;
+      popScreen(navigation, route.key);
+    }
+  }, [message, navigation, route.key]);
 
   useEffect(() => {
     if (message) announce(t('inboxScreen.urgent.announce'));
@@ -66,6 +77,7 @@ export const UnreadMessagesModal = ({ navigation }: Props) => {
 
   // Leaving marks the message read and takes it off the launch list
   useHideTabs(undefined, () => {
+    dismissing.current = true;
     const m = shown.current;
     if (!m) return;
     setUrgentMessageShown(m.id);
@@ -82,9 +94,15 @@ export const UnreadMessagesModal = ({ navigation }: Props) => {
 
   if (!message) return null;
 
-  const date = DateTime.fromJSDate(message.sentAt, { zone: APP_TIMEZONE })
-    .setLocale(language)
-    .toFormat('cccc d LLLL, HH:mm');
+  const sentAt = DateTime.fromJSDate(message.sentAt, {
+    zone: APP_TIMEZONE,
+  }).setLocale(language);
+  const hasTime = !(
+    sentAt.hour === 0 &&
+    sentAt.minute === 0 &&
+    sentAt.second === 0
+  );
+  const date = sentAt.toFormat(hasTime ? 'cccc d LLLL, HH:mm' : 'cccc d LLLL');
 
   return (
     <>
@@ -112,14 +130,14 @@ export const UnreadMessagesModal = ({ navigation }: Props) => {
         <CtaButton
           absolute={false}
           title={t('inboxScreen.urgent.gotIt')}
-          action={() => navigation.goBack()}
+          action={dismiss}
         />
         <CtaButton
           absolute={false}
           variant="outlined"
           title={t('inboxScreen.urgent.openInInbox')}
           action={() => {
-            navigation.goBack();
+            dismiss();
             navigation.navigate('Message', { id: message.id });
           }}
         />

@@ -49,6 +49,11 @@ const TabNavigator = createBottomTabNavigator<RootParamList>();
 const androidTabBarHeight = 60;
 // Room for the label at its 14 px cap under the 20 px icon
 const androidLargeTextTabBarHeight = 64;
+// Explicit height on iOS keeps the active pill and below-icon label
+// uncramped on iPhone and in iPad landscape (where UIKit otherwise shrinks
+// the bar or places labels beside the icon, overlapping the badge)
+const iosTabBarHeight = 58;
+const iosLargeTextTabBarHeight = 62;
 
 // The label grows with the text size up to 14 px, as in the mockup, and
 // never hides. At 14 px the longest labels (Teaching, Didattica) are 66 px
@@ -186,15 +191,17 @@ export const RootNavigator = ({
     config: { duration: 0 },
   };
 
-  const androidTabBarBottom = useMemo(
-    () =>
-      Platform.select({
-        android: {
-          height:
-            (isLarge ? androidLargeTextTabBarHeight : androidTabBarHeight) +
-            bottom,
-        },
-      }),
+  const tabBarHeightStyle = useMemo(
+    () => ({
+      height:
+        (Platform.OS === 'android'
+          ? isLarge
+            ? androidLargeTextTabBarHeight
+            : androidTabBarHeight
+          : isLarge
+            ? iosLargeTextTabBarHeight
+            : iosTabBarHeight) + bottom,
+    }),
     [bottom, isLarge],
   );
 
@@ -224,8 +231,8 @@ export const RootNavigator = ({
   });
 
   const appTabBarStyle = useMemo(
-    () => [styles.tabBarStyle, androidTabBarBottom],
-    [styles.tabBarStyle, androidTabBarBottom],
+    () => [styles.tabBarStyle, tabBarHeightStyle],
+    [styles.tabBarStyle, tabBarHeightStyle],
   );
   // Screens that hide the bar and show it again restore this style
   useEffect(() => setAppTabBarStyle(appTabBarStyle), [appTabBarStyle]);
@@ -236,6 +243,7 @@ export const RootNavigator = ({
         backBehavior="history"
         screenOptions={{
           tabBarLabel: TabLabel,
+          tabBarLabelPosition: 'below-icon',
           headerShown: false,
           tabBarHideOnKeyboard: true,
           tabBarVisibilityAnimationConfig: {

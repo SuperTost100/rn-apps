@@ -102,7 +102,9 @@ export const CourseNavigator = ({ route, navigation }: Props) => {
       course?.uniqueShortcode || paramUniqueShortcode || '';
     if (parentCourse) {
       const moduleIndex =
-        parentCourse.modules?.findIndex(m => m.id === id) ?? -1;
+        parentCourse.modules?.findIndex(
+          m => m.id === id || isEdition(m.previousEditions),
+        ) ?? -1;
       if (moduleIndex >= 0) {
         correctUniqueShortcode = `${parentCourse.uniqueShortcode}${moduleIndex + 1}`;
       }

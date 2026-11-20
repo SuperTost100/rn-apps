@@ -49,6 +49,7 @@ export interface CoursePreferencesProps {
   order?: number;
   isHiddenInAgenda: boolean;
   itemsToHideInAgenda?: HiddenRecurrence[];
+  singleItemsToHideInAgenda?: SingleEvent[];
 }
 
 export type CoursesPreferences = {
@@ -99,13 +100,3 @@ export const initialAppPreferences: AppPreferences = {
   },
   filesScreen: 'directoryView',
 };
-
-export interface CoursePreferencesProps {
-  color: string;
-  icon?: string;
-  isHidden: boolean;
-  order?: number;
-  isHiddenInAgenda: boolean;
-  itemsToHideInAgenda?: HiddenRecurrence[];
-  singleItemsToHideInAgenda?: SingleEvent[];
-}

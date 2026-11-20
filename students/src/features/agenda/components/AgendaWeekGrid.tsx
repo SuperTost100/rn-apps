@@ -67,7 +67,7 @@ export const AgendaWeekGrid = ({
           ? t('agendaScreen.weekNoteWeekend')
           : t('agendaScreen.weekNote')
       }
-      blockOf={entry => {
+      blockOf={(entry, blockWidth, blockHeight) => {
         const { item } = entry;
         const place =
           item.type === 'lecture'
@@ -77,14 +77,20 @@ export const AgendaWeekGrid = ({
               : item.type === 'exam'
                 ? item.places[0]?.name
                 : undefined;
+        const wideBlock = blockWidth >= 110;
+        const displayTitle = wideBlock
+          ? item.title || typeLabelOf(item, t)
+          : item.type === 'lecture' || item.type === 'exam'
+            ? shortTitle(item.title)
+            : item.title
+              ? shortTitle(item.title)
+              : typeLabelOf(item, t);
         return {
           key: item.key,
           label: itemLabel(entry, now, true),
           color: blockColor(item),
-          title:
-            item.type === 'lecture' || item.type === 'exam'
-              ? shortTitle(item.title)
-              : typeLabelOf(item, t),
+          title: displayTitle,
+          titleLines: wideBlock && blockHeight >= 68 ? 2 : 1,
           lines: [
             item.start.toFormat('HH:mm'),
             ...(place ? [place.replace(/^Laboratorio /, 'Lab. ')] : []),
@@ -115,14 +121,16 @@ export const AgendaWeekGrid = ({
         ),
         onPress: () => onOpenDay(day),
       })}
-      allDayOf={entry => ({
+      allDayOf={(entry, columnWidth) => ({
         key: entry.item.key,
         label: itemLabel(entry, now, true),
         color: colors.secondaryText,
         title:
-          entry.item.type === 'exam'
-            ? shortTitle(entry.item.title)
-            : typeLabelOf(entry.item, t),
+          columnWidth >= 100
+            ? entry.item.title || typeLabelOf(entry.item, t)
+            : entry.item.type === 'exam'
+              ? shortTitle(entry.item.title)
+              : entry.item.title || typeLabelOf(entry.item, t),
         onPress: () => openItem(entry.item),
       })}
     />

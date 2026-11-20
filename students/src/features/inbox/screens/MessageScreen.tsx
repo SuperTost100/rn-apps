@@ -93,9 +93,17 @@ export const MessageScreen = ({ route, navigation }: Props) => {
     );
   }
 
-  const date = DateTime.fromJSDate(message.sentAt, { zone: APP_TIMEZONE })
-    .setLocale(language)
-    .toFormat('cccc d LLLL yyyy, HH:mm');
+  const sentAt = DateTime.fromJSDate(message.sentAt, {
+    zone: APP_TIMEZONE,
+  }).setLocale(language);
+  const hasTime = !(
+    sentAt.hour === 0 &&
+    sentAt.minute === 0 &&
+    sentAt.second === 0
+  );
+  const date = sentAt.toFormat(
+    hasTime ? 'cccc d LLLL yyyy, HH:mm' : 'cccc d LLLL yyyy',
+  );
 
   const confirmDelete = () =>
     Alert.alert(

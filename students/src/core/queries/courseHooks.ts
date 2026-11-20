@@ -44,7 +44,9 @@ const setupCourses = (
   >['updatePreference'],
 ): CourseOverview[] => {
   let hasNewPreferences = false;
-  // Associate each course with a set of preferences, if missing
+  // Associate each course with a set of preferences, if missing, without
+  // mutating the context object in place
+  const nextPreferences: CoursesPreferences = { ...coursePreferences };
 
   const updatedCourses: CourseOverview[] = [];
 
@@ -55,8 +57,8 @@ const setupCourses = (
     newC.uniqueShortcode =
       c.modules && c.modules.length > 0 ? c.shortcode : c.shortcode + '1';
 
-    if (hasDetails && !(newC.uniqueShortcode in coursePreferences)) {
-      const usedColors = Object.values(coursePreferences)
+    if (hasDetails && !(newC.uniqueShortcode in nextPreferences)) {
+      const usedColors = Object.values(nextPreferences)
         .map(cp => cp.color)
         .filter(notNullish);
       let colorData: (typeof courseColors)[0] | undefined;
@@ -70,7 +72,7 @@ const setupCourses = (
         colorData =
           courseColors[Math.round(Math.random() * (courseColors.length - 1))];
       }
-      coursePreferences[newC.uniqueShortcode] = {
+      nextPreferences[newC.uniqueShortcode] = {
         color: colorData.color,
         isHidden: false,
         isHiddenInAgenda: false,
@@ -82,8 +84,8 @@ const setupCourses = (
       c.modules.forEach((module, index) => {
         if (module.id) {
           const moduleUniqueShortcode = `${c.shortcode}${index + 1}`;
-          if (!(moduleUniqueShortcode in coursePreferences)) {
-            const usedColors = Object.values(coursePreferences)
+          if (!(moduleUniqueShortcode in nextPreferences)) {
+            const usedColors = Object.values(nextPreferences)
               .map(cp => cp.color)
               .filter(notNullish);
             let colorData: (typeof courseColors)[0] | undefined;
@@ -99,7 +101,7 @@ const setupCourses = (
                   Math.round(Math.random() * (courseColors.length - 1))
                 ];
             }
-            coursePreferences[moduleUniqueShortcode] = {
+            nextPreferences[moduleUniqueShortcode] = {
               color: colorData.color,
               isHidden: false,
               isHiddenInAgenda: false,
@@ -114,7 +116,7 @@ const setupCourses = (
   });
 
   if (hasNewPreferences) {
-    updatePreference('courses', coursePreferences);
+    updatePreference('courses', nextPreferences);
   }
 
   return updatedCourses;

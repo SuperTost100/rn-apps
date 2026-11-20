@@ -20,10 +20,16 @@ import { FILTER_TYPES } from '../utils/agendaItems';
 interface ChipsProps {
   shown: AgendaTypesFilterState;
   onToggle: (type: AgendaItemType) => void;
+  /** Compact padding when placed inline beside the refresh control on wide screens */
+  inline?: boolean;
 }
 
 /** Lectures, Exams, Bookings, Deadlines: each one shows or hides its type */
-export const AgendaFilterChips = ({ shown, onToggle }: ChipsProps) => {
+export const AgendaFilterChips = ({
+  shown,
+  onToggle,
+  inline = false,
+}: ChipsProps) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { colors } = useTheme();
@@ -31,7 +37,8 @@ export const AgendaFilterChips = ({ shown, onToggle }: ChipsProps) => {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.chips}
+      style={inline ? styles.inlineScroll : undefined}
+      contentContainerStyle={[styles.chips, inline && styles.chipsInline]}
       accessibilityLabel={t('agendaScreen.filtersLabel')}
     >
       {FILTER_TYPES.map(type => {
@@ -64,12 +71,14 @@ export const AgendaFilterChips = ({ shown, onToggle }: ChipsProps) => {
 };
 
 interface StatusProps {
-  title: string;
+  title?: string;
   /** "09:12", when the data on screen was fetched */
   time?: string;
   isRefreshing: boolean;
   isOffline: boolean;
   onRefresh: () => void;
+  /** Inline beside the filter chips on wide screens: drops row wrapper padding */
+  inline?: boolean;
 }
 
 /**
@@ -83,6 +92,7 @@ export const AgendaStatusRow = ({
   isRefreshing,
   isOffline,
   onRefresh,
+  inline = false,
 }: StatusProps) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
@@ -93,15 +103,17 @@ export const AgendaStatusRow = ({
       ? t(isOffline ? 'agendaScreen.saved' : 'agendaScreen.updated', { time })
       : undefined;
   return (
-    <View style={styles.status}>
-      <Text
-        variant="title"
-        weight="semibold"
-        accessibilityRole="header"
-        style={styles.statusTitle}
-      >
-        {title}
-      </Text>
+    <View style={[styles.status, inline && styles.statusInline]}>
+      {!!title && (
+        <Text
+          variant="title"
+          weight="semibold"
+          accessibilityRole="header"
+          style={styles.statusTitle}
+        >
+          {title}
+        </Text>
+      )}
       <View style={styles.statusRight}>
         {isRefreshing && <ActivityIndicator size="small" />}
         {status && (
@@ -135,11 +147,19 @@ export const AgendaStatusRow = ({
 
 const createStyles = ({ layout, spacing }: Theme) =>
   StyleSheet.create({
+    inlineScroll: {
+      flexShrink: 1,
+    },
     chips: {
       gap: spacing[2],
       paddingHorizontal: layout.gutter,
       paddingTop: spacing[4],
       paddingBottom: spacing[1],
+    },
+    chipsInline: {
+      paddingHorizontal: 0,
+      paddingTop: 0,
+      paddingBottom: 0,
     },
     status: {
       flexDirection: 'row',
@@ -149,6 +169,11 @@ const createStyles = ({ layout, spacing }: Theme) =>
       minHeight: 52,
       paddingHorizontal: layout.gutter,
       paddingTop: spacing[1],
+    },
+    statusInline: {
+      minHeight: 44,
+      paddingHorizontal: 0,
+      paddingTop: 0,
     },
     // The title takes its own width and the time goes under it when both
     // do not fit; a title that shrank lost its last word on Android

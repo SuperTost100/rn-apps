@@ -1388,7 +1388,9 @@
     "unreadPrefix": "Unread. ",
     "when": {
       "today": "today at {{time}}",
+      "todayNoTime": "today",
       "yesterday": "yesterday at {{time}}",
+      "yesterdayNoTime": "yesterday",
       "other": "{{date}} at {{time}}"
     },
     "emptyTitle": "Nothing here yet",
@@ -1420,7 +1422,11 @@
     }
   },
   "deadlineScreen": {
-    "openLink": "Open the details"
+    "openLink": "Open the details",
+    "dueToday": "Due today",
+    "dueTomorrow": "Due tomorrow",
+    "inDays": "In {{count}} days",
+    "passed": "Past"
   },
   "course": {
     "files": {
@@ -1592,7 +1598,7 @@
       "customText": "Pick any colour. It may be hard to read on some screens.",
       "colourSet": "Colour: {{name}}",
       "iconTitle": "Course icon",
-      "iconNote": "The icon appears on the course tile on Teaching, in the agenda and in the inbox.",
+      "iconNote": "The icon appears on the course tile on Teaching and in the agenda.",
       "defaultIcon": "Use the open book",
       "defaultIconHint": "Goes back to the icon every course has at first",
       "iconSet": "Icon: {{name}}"

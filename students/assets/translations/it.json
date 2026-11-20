@@ -1388,7 +1388,9 @@
     "unreadPrefix": "Da leggere. ",
     "when": {
       "today": "oggi alle {{time}}",
+      "todayNoTime": "oggi",
       "yesterday": "ieri alle {{time}}",
+      "yesterdayNoTime": "ieri",
       "other": "{{date}} alle {{time}}"
     },
     "emptyTitle": "Qui non c'è ancora niente",
@@ -1420,7 +1422,11 @@
     }
   },
   "deadlineScreen": {
-    "openLink": "Apri i dettagli"
+    "openLink": "Apri i dettagli",
+    "dueToday": "Scade oggi",
+    "dueTomorrow": "Scade domani",
+    "inDays": "Tra {{count}} giorni",
+    "passed": "Passata"
   },
   "course": {
     "files": {
@@ -1592,7 +1598,7 @@
       "customText": "Scegli un colore qualsiasi. Su alcuni schermi potrebbe leggersi male.",
       "colourSet": "Colore: {{name}}",
       "iconTitle": "Icona del corso",
-      "iconNote": "L’icona compare sul riquadro del corso in Didattica, in agenda e nella posta in arrivo.",
+      "iconNote": "L’icona compare sul riquadro del corso in Didattica e in agenda.",
       "defaultIcon": "Usa il libro aperto",
       "defaultIconHint": "Torna all’icona iniziale dei corsi",
       "iconSet": "Icona: {{name}}"

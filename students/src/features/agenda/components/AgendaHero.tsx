@@ -166,9 +166,10 @@ export const DayStrip = ({
   const { width } = useWindowDimensions();
   const k = Math.min(scale * PixelRatio.getFontScale(), 2);
   const circle = Math.round(Math.max(40, 24 * k + 12));
-  const available = width - 2 * (layout.gutter - 8);
+  const stripWidth = Math.min(width, 600);
+  const available = stripWidth - 2 * (layout.gutter - 8);
   const cell = Math.max(available / 7, circle + 8);
-  const scrolls = cell * 7 > available + 1;
+  const scrolls = cell * 7 > width - 2 * (layout.gutter - 8) + 1;
 
   const scrollRef = useRef<ScrollView>(null);
   useEffect(() => {
@@ -312,6 +313,7 @@ const createStyles = ({ colors, layout, spacing }: Theme) =>
     },
     strip: {
       flexDirection: 'row',
+      alignSelf: 'center',
       paddingHorizontal: layout.gutter - 8,
       paddingTop: spacing[1],
       paddingBottom: spacing[3],

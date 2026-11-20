@@ -13,6 +13,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import DatePicker from 'react-native-date-picker';
 
@@ -107,6 +108,8 @@ export const AgendaScreen = ({ navigation, route }: Props) => {
   const styles = useStylesheet(createStyles);
   const { colors } = useTheme();
   const { isLarge } = useTextScale();
+  const { width } = useWindowDimensions();
+  const wideToolbar = width >= 680 && !isLarge;
   const client = useQueryClient();
   const { setFeedback } = useFeedbackContext();
   const { agendaScreen, updatePreference, language } =
@@ -370,18 +373,37 @@ export const AgendaScreen = ({ navigation, route }: Props) => {
             <View style={styles.heroEnd} />
           )}
         </View>
-        <AgendaFilterChips
-          shown={shownTypes(agendaScreen.filters)}
-          onToggle={toggleFilter}
-        />
-        <AgendaStatusRow
-          title={statusTitle}
-          // The time of the data shown, once the week is there
-          time={entries ? savedTime : undefined}
-          isRefreshing={isRefreshing}
-          isOffline={states.isOffline}
-          onRefresh={refresh}
-        />
+        {wideToolbar && view === 'week' ? (
+          <View style={styles.wideBar}>
+            <AgendaFilterChips
+              inline
+              shown={shownTypes(agendaScreen.filters)}
+              onToggle={toggleFilter}
+            />
+            <AgendaStatusRow
+              inline
+              time={entries ? savedTime : undefined}
+              isRefreshing={isRefreshing}
+              isOffline={states.isOffline}
+              onRefresh={refresh}
+            />
+          </View>
+        ) : (
+          <>
+            <AgendaFilterChips
+              shown={shownTypes(agendaScreen.filters)}
+              onToggle={toggleFilter}
+            />
+            <AgendaStatusRow
+              title={statusTitle}
+              // The time of the data shown, once the week is there
+              time={entries ? savedTime : undefined}
+              isRefreshing={isRefreshing}
+              isOffline={states.isOffline}
+              onRefresh={refresh}
+            />
+          </>
+        )}
         {body}
         <View style={styles.end} />
         <BottomBarSpacer />
@@ -422,6 +444,14 @@ const createStyles = ({ colors, layout, spacing }: Theme) =>
     },
     heroEnd: {
       height: spacing[2],
+    },
+    wideBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing[3],
+      paddingHorizontal: layout.gutter,
+      paddingTop: spacing[2],
     },
     block: {
       marginHorizontal: layout.gutter,

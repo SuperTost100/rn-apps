@@ -58,6 +58,8 @@ export interface WeekGridBlock {
   color: string;
   /** The first line, in bold */
   title?: string;
+  /** Max lines for the title (default 1; 2 on wide/tall blocks) */
+  titleLines?: number;
   lines?: string[];
   onPress?: () => void;
   disabled?: boolean;
@@ -76,14 +78,14 @@ interface Props<T extends Timed> {
   /** Draws grey blocks in the grid while the week loads */
   loading?: boolean;
   loadingLabel: string;
-  blockOf: (entry: T) => WeekGridBlock;
+  blockOf: (entry: T, blockWidth: number, blockHeight: number) => WeekGridBlock;
   /**
    * One block for overlapping entries too crowded to sit apart. Without it
    * they stack in the group's height, each its own button
    */
   groupOf?: (day: DayKey, entries: T[]) => WeekGridBlock;
   /** The chip of an all-day entry; without it all-day entries are not drawn */
-  allDayOf?: (entry: T) => WeekGridBlock;
+  allDayOf?: (entry: T, columnWidth: number) => WeekGridBlock;
   /** Makes the day headings buttons */
   onOpenDay?: (day: DayKey) => void;
   /** A line under the grid */
@@ -144,7 +146,11 @@ export const WeekGrid = <T extends Timed>({
         style,
       ]}
     >
-      <Text weight="bold" style={styles.blockTitle} numberOfLines={1}>
+      <Text
+        weight="bold"
+        style={styles.blockTitle}
+        numberOfLines={block.titleLines ?? 1}
+      >
         {block.title}
       </Text>
       {block.lines?.map((line, i) => (
@@ -161,6 +167,7 @@ export const WeekGrid = <T extends Timed>({
       (block.length / 60) * hourHeight - 2,
       MIN_BLOCK_HEIGHT,
     );
+    const blockWidth = columnWidth ? columnWidth / block.columns : 0;
     const position = {
       top,
       height,
@@ -173,7 +180,9 @@ export const WeekGrid = <T extends Timed>({
           key={`block-${i}`}
           style={[styles.blockSlot, styles.stack, position]}
         >
-          {block.items.map(entry => renderButton(blockOf(entry)))}
+          {block.items.map(entry =>
+            renderButton(blockOf(entry, blockWidth, height)),
+          )}
         </View>
       );
     }
@@ -289,7 +298,7 @@ export const WeekGrid = <T extends Timed>({
                 {(entriesByDay.get(day) ?? [])
                   .filter(e => e.allDay)
                   .map(entry => {
-                    const chip = allDayOf!(entry);
+                    const chip = allDayOf!(entry, columnWidth);
                     return (
                       <Pressable
                         key={chip.key}
@@ -391,7 +400,7 @@ export const WeekGrid = <T extends Timed>({
 const createStyles = ({ colors, layout, shapes, spacing }: Theme) =>
   StyleSheet.create({
     grid: {
-      marginTop: spacing[3],
+      marginTop: spacing[2],
     },
     head: {
       flexDirection: 'row',
@@ -402,7 +411,7 @@ const createStyles = ({ colors, layout, shapes, spacing }: Theme) =>
     },
     headDay: {
       flex: 1,
-      minHeight: 56,
+      minHeight: 48,
       alignItems: 'center',
       justifyContent: 'center',
     },

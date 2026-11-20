@@ -360,8 +360,12 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
         onPick={next => {
           updatePreference('courses', {
             ...coursesPrefs,
-            [uniqueShortcode]: { ...defaultPrefs, ...coursePrefs, icon: next },
-          } as AppPreferences['courses']);
+            [uniqueShortcode]: {
+              ...defaultPrefs,
+              ...coursePrefs,
+              icon: next ?? undefined,
+            },
+          });
           setSheet(null);
           AccessibilityInfo.announceForAccessibility(
             t('course.settings.iconSet', {

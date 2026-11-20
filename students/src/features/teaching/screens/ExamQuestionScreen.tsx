@@ -16,6 +16,7 @@ import {
   RadioGroup,
   Text,
   type Theme,
+  popScreen,
   useStylesheet,
 } from '@polito/lib/ui';
 import { ExamStatusEnum } from '@polito/student-api-client';
@@ -55,8 +56,8 @@ export const ExamQuestionScreen = ({ route, navigation }: Props) => {
   const [failure, setFailure] = useState<MutationFailure>();
 
   useEffect(() => {
-    if (exam && !exam.question) navigation.goBack();
-  }, [exam, navigation]);
+    if (exam && !exam.question) popScreen(navigation, route.key);
+  }, [exam, navigation, route.key]);
 
   const options: Option<number>[] | undefined = useMemo(
     () =>

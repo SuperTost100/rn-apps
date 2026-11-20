@@ -67,41 +67,56 @@ export const useSenderName = () => {
 /**
  * When an item arrived: the time for today and yesterday, the weekday this
  * week, the date before. The spoken form says "today at 18:12".
+ * When the server only returns a date (midnight 00:00:00 in Rome time),
+ * omit the bogus "00:00" clock time.
  */
 const useWhen = () => {
   const { t } = useTranslation();
   const { language } = usePreferencesContext<AppPreferences>();
-  return (sentAt: number) => {
+  return (sentAt: number, pinned: boolean) => {
     const at = DateTime.fromMillis(sentAt, { zone: APP_TIMEZONE }).setLocale(
       language,
     );
     const today = DateTime.now().setZone(APP_TIMEZONE).startOf('day');
     const day = at.startOf('day');
+    const hasTime = !(at.hour === 0 && at.minute === 0 && at.second === 0);
     const time = at.toFormat('HH:mm');
     if (day >= today) {
-      return { shown: time, spoken: t('inboxScreen.when.today', { time }) };
+      return hasTime
+        ? { shown: time, spoken: t('inboxScreen.when.today', { time }) }
+        : {
+            shown: pinned ? t('inboxScreen.groups.today') : '',
+            spoken: t('inboxScreen.when.todayNoTime'),
+          };
     }
     if (day >= today.minus({ days: 1 })) {
-      return { shown: time, spoken: t('inboxScreen.when.yesterday', { time }) };
+      return hasTime
+        ? { shown: time, spoken: t('inboxScreen.when.yesterday', { time }) }
+        : {
+            shown: pinned ? t('inboxScreen.groups.yesterday') : '',
+            spoken: t('inboxScreen.when.yesterdayNoTime'),
+          };
     }
     const date = at.toFormat('cccc d LLLL');
     if (day >= today.startOf('week')) {
       return {
         // Non-breaking spaces: "Tue 15:30" and "8 Nov" never split
-        shown: `${at.toFormat('ccc')}\u00A0${time}`,
-        spoken: t('inboxScreen.when.other', { date, time }),
+        shown: hasTime
+          ? `${at.toFormat('ccc')}\u00A0${time}`
+          : at.toFormat('ccc'),
+        spoken: hasTime ? t('inboxScreen.when.other', { date, time }) : date,
       };
     }
+    const longDate = at.toFormat(
+      day.year === today.year ? 'cccc d LLLL' : 'cccc d LLLL yyyy',
+    );
     return {
       shown: at
         .toFormat(day.year === today.year ? 'd LLL' : 'd LLL yyyy')
         .replace(/ /g, '\u00A0'),
-      spoken: t('inboxScreen.when.other', {
-        date: at.toFormat(
-          day.year === today.year ? 'cccc d LLLL' : 'cccc d LLLL yyyy',
-        ),
-        time,
-      }),
+      spoken: hasTime
+        ? t('inboxScreen.when.other', { date: longDate, time })
+        : longDate,
     };
   };
 };
@@ -124,11 +139,11 @@ export const InboxRow = ({ item, onPress }: Props) => {
   const { courses } = usePreferencesContext<AppPreferences>();
   const kindLabel = useKindLabel()(item);
   const sender = useSenderName()(item);
-  const when = useWhen()(item.sentAt);
+  const pinned = item.urgent && item.unread;
+  const when = useWhen()(item.sentAt, pinned);
   const courseColor = item.courseShortcode
     ? courses[item.courseShortcode]?.color
     : undefined;
-  const pinned = item.urgent && item.unread;
 
   const label =
     (item.unread ? t('inboxScreen.unreadPrefix') : '') +
@@ -140,7 +155,8 @@ export const InboxRow = ({ item, onPress }: Props) => {
     });
 
   // At large text the time joins the kind, so the title keeps the width
-  const subtitle = isLarge ? `${kindLabel} · ${when.shown}` : kindLabel;
+  const subtitle =
+    isLarge && when.shown ? `${kindLabel} · ${when.shown}` : kindLabel;
 
   return (
     <ListItem
@@ -193,7 +209,7 @@ export const InboxRow = ({ item, onPress }: Props) => {
       }
       trailingItem={
         <View style={styles.trailing}>
-          {!isLarge && (
+          {!isLarge && !!when.shown && (
             <Text variant="secondaryText" style={styles.time}>
               {when.shown}
             </Text>

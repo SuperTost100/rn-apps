@@ -17,11 +17,24 @@ export const useNoticeWhen = (language: string) => {
         language,
       );
       const today = DateTime.now().setZone(APP_TIMEZONE).startOf('day');
+      const hasTime = !(at.hour === 0 && at.minute === 0 && at.second === 0);
       const time = at.toFormat('HH:mm');
       const day = at.startOf('day');
-      if (day.equals(today)) return t('course.announcements.today', { time });
-      if (day.equals(today.minus({ days: 1 })))
-        return t('course.announcements.yesterday', { time });
+      if (day.equals(today)) {
+        return hasTime
+          ? t('course.announcements.today', { time })
+          : t('inboxScreen.groups.today');
+      }
+      if (day.equals(today.minus({ days: 1 }))) {
+        return hasTime
+          ? t('course.announcements.yesterday', { time })
+          : t('inboxScreen.groups.yesterday');
+      }
+      if (!hasTime) {
+        return at.toFormat(
+          at.year === today.year ? 'ccc d LLL' : 'ccc d LLL yyyy',
+        );
+      }
       return at.toFormat(
         at.year === today.year ? 'ccc d LLL, HH:mm' : 'ccc d LLL yyyy, HH:mm',
       );

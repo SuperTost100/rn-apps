@@ -23,6 +23,7 @@ import {
   CtaButton,
   Text,
   type Theme,
+  popScreen,
   useStylesheet,
 } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -92,9 +93,9 @@ export const GraduationCodeScreen = ({ navigation, route }: Props) => {
 
   useEffect(() => {
     if (!eventQuery.isLoading && !event) {
-      navigation.goBack();
+      popScreen(navigation, route.key);
     }
-  }, [event, eventQuery.isLoading, navigation]);
+  }, [event, eventQuery.isLoading, navigation, route.key]);
 
   const fullName = useMemo(() => {
     const profile = profileQuery.data;
