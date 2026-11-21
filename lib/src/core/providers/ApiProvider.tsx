@@ -22,7 +22,7 @@ import {
   onlineManager,
 } from '@tanstack/react-query';
 
-import { SQLiteStorage } from 'expo-sqlite/kv-store';
+import { type SQLiteDatabase, openDatabaseAsync } from 'expo-sqlite';
 import { DateTime } from 'luxon';
 import SuperJSON from 'superjson';
 
@@ -33,9 +33,12 @@ import {
   Credentials,
 } from '../contexts/ApiContext';
 import { AuthApiContext } from '../contexts/AuthApiContext';
-import { useFeedbackContext } from '../contexts/FeedbackContext';
+import { useSetFeedback } from '../contexts/FeedbackContext';
 import { PolitoAppContext } from '../contexts/PolitoAppContext';
-import { usePreferencesContext } from '../contexts/PreferencesContext';
+import {
+  useDisplayPreferences,
+  useUpdatePreference,
+} from '../contexts/PreferencesContext';
 import { useSplashContext } from '../contexts/SplashContext';
 import {
   AuthApiClient,
@@ -50,26 +53,198 @@ import { isResponseError } from '../utils/queries';
 import { errorPresentation } from '../utils/queryStates';
 
 const DATA_MAX_AGE = 1000 * 3600 * 24 * 7;
+const PERSISTER_PREFIX = 'tanstack-query';
+const WRITE_FLUSH_MS = 150;
 
-const queryStorage = new SQLiteStorage('queryClient');
+/**
+ * Direct WAL-mode SQLite store over the same `queryClient` / `storage` table
+ * used by `expo-sqlite/kv-store`. Reads all rows in a single SQL query (started
+ * eagerly at module load in parallel with PreferencesProvider), serves runtime
+ * reads from memory, and coalesces bursts of query writes into one WAL
+ * transaction instead of N individual fsyncs.
+ */
+class FastQueryStorage {
+  private dbPromise: Promise<SQLiteDatabase> | null = null;
+  private cache: Map<string, string> | null = null;
+  private loadPromise: Promise<Map<string, string>> | null = null;
+  private pending = new Map<string, string | null>();
+  private flushTimer: ReturnType<typeof setTimeout> | null = null;
+  private flushChain: Promise<void> = Promise.resolve();
+
+  private getDb(): Promise<SQLiteDatabase> {
+    if (!this.dbPromise) {
+      this.dbPromise = (async () => {
+        const db = await openDatabaseAsync('queryClient');
+        await db.execAsync(
+          'PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; CREATE TABLE IF NOT EXISTS storage (key TEXT PRIMARY KEY NOT NULL, value TEXT);',
+        );
+        return db;
+      })();
+    }
+    return this.dbPromise;
+  }
+
+  preload(): Promise<Map<string, string>> {
+    if (this.cache) return Promise.resolve(this.cache);
+    if (!this.loadPromise) {
+      this.loadPromise = (async () => {
+        const db = await this.getDb();
+        const rows = await db.getAllAsync<{ key: string; value: string }>(
+          'SELECT key, value FROM storage;',
+        );
+        const map = new Map<string, string>();
+        for (const row of rows) {
+          if (row.value !== null) map.set(row.key, row.value);
+        }
+        // Apply any writes queued while loading
+        for (const [k, v] of this.pending) {
+          if (v === null) map.delete(k);
+          else map.set(k, v);
+        }
+        this.cache = map;
+        return map;
+      })().catch(e => {
+        this.loadPromise = null;
+        throw e;
+      });
+    }
+    return this.loadPromise;
+  }
+
+  private scheduleFlush() {
+    if (this.flushTimer) return;
+    this.flushTimer = setTimeout(() => {
+      this.flushTimer = null;
+      this.flushNow();
+    }, WRITE_FLUSH_MS);
+  }
+
+  private flushNow(): Promise<void> {
+    if (this.pending.size === 0) return this.flushChain;
+    const batch = Array.from(this.pending.entries());
+    this.pending.clear();
+    this.flushChain = this.flushChain
+      .then(async () => {
+        const db = await this.getDb();
+        await db.withTransactionAsync(async () => {
+          for (const [key, value] of batch) {
+            if (value === null) {
+              await db.runAsync('DELETE FROM storage WHERE key = ?;', key);
+            } else {
+              await db.runAsync(
+                'INSERT INTO storage (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value;',
+                key,
+                value,
+              );
+            }
+          }
+        });
+      })
+      .catch(e => console.warn('Could not flush persisted queries', e));
+    return this.flushChain;
+  }
+
+  async getItem(key: string): Promise<string | null> {
+    if (this.cache) return this.cache.get(key) ?? null;
+    const map = await this.preload();
+    return map.get(key) ?? null;
+  }
+
+  setItem(key: string, value: string): void {
+    this.cache?.set(key, value);
+    this.pending.set(key, value);
+    this.scheduleFlush();
+  }
+
+  removeItem(key: string): void {
+    this.cache?.delete(key);
+    this.pending.set(key, null);
+    this.scheduleFlush();
+  }
+
+  removeKeysAsync(keys: string[]): void {
+    if (keys.length === 0) return;
+    for (const key of keys) {
+      this.cache?.delete(key);
+      this.pending.set(key, null);
+    }
+    this.scheduleFlush();
+  }
+
+  async entries(): Promise<[string, string][]> {
+    const map = await this.preload();
+    return Array.from(map.entries());
+  }
+
+  async clear(): Promise<void> {
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+    }
+    this.pending.clear();
+    this.cache?.clear();
+    await this.flushChain;
+    const db = await this.getDb();
+    await db.runAsync('DELETE FROM storage;');
+  }
+}
+
+const queryStorage = new FastQueryStorage();
+// Start reading persisted queries immediately in parallel with PreferencesProvider
+queryStorage.preload().catch(() => {});
 
 const queryPersister = experimental_createQueryPersister({
   storage: {
     getItem: key => queryStorage.getItem(key),
     setItem: (key, value: string) => queryStorage.setItem(key, value),
     removeItem: key => queryStorage.removeItem(key),
-    // Lets restoreQueries read every saved query at startup
-    entries: async () => {
-      const keys = await queryStorage.getAllKeys();
-      const pairs = await queryStorage.multiGet(keys);
-      return pairs.filter((p): p is [string, string] => p[1] !== null);
-    },
+    entries: () => queryStorage.entries(),
   },
+  prefix: PERSISTER_PREFIX,
   serialize: SuperJSON.stringify,
   deserialize: SuperJSON.parse,
   maxAge: DATA_MAX_AGE,
-  refetchOnRestore: 'always',
+  refetchOnRestore: true,
 });
+
+const restorePersistedQueries = async (queryClient: QueryClient) => {
+  const entries = await queryStorage.entries();
+  const now = Date.now();
+  const staleKeys: string[] = [];
+
+  for (const [key, value] of entries) {
+    if (!key.startsWith(PERSISTER_PREFIX)) continue;
+    try {
+      const persisted = SuperJSON.parse<{
+        buster?: string;
+        queryKey?: readonly unknown[];
+        state?: { data?: unknown; dataUpdatedAt?: number };
+      }>(value);
+      const updatedAt = persisted?.state?.dataUpdatedAt;
+      if (
+        !persisted?.queryKey ||
+        !persisted?.state ||
+        persisted.buster !== '' ||
+        typeof updatedAt !== 'number' ||
+        now - updatedAt > DATA_MAX_AGE
+      ) {
+        staleKeys.push(key);
+        continue;
+      }
+      queryClient.setQueryData(persisted.queryKey, persisted.state.data, {
+        updatedAt,
+      });
+    } catch {
+      // One corrupt entry must never abort restoring the remaining cache
+      staleKeys.push(key);
+    }
+  }
+
+  // Delete expired/corrupt rows asynchronously after hydration completes
+  if (staleKeys.length > 0) {
+    queryStorage.removeKeysAsync(staleKeys);
+  }
+};
 
 export const clearPersistedQueryCache = () => queryStorage.clear();
 
@@ -114,9 +289,11 @@ export const ApiProvider = <Prefs extends object = {}>({
   });
   const [hasResolvedInitialCredentials, setHasResolvedInitialCredentials] =
     useState(false);
-  const { setFeedback } = useFeedbackContext();
-  const { language, username, updatePreference } =
-    usePreferencesContext<Prefs>();
+  const setFeedback = useSetFeedback();
+  const { language, username } = useDisplayPreferences();
+  const updatePreference = useUpdatePreference<Prefs>();
+  const languageRef = useRef(language);
+  languageRef.current = language;
   const splashContext = useSplashContext();
   const authApiContext = useMemo(
     () => ({ client: createAuthClient(), getPushToken, validateIdentity }),
@@ -289,6 +466,9 @@ export const ApiProvider = <Prefs extends object = {}>({
     return client;
   });
 
+  const tokenRef = useRef<string>('');
+  tokenRef.current = apiContext.token;
+
   useEffect(() => {
     // Update ApiContext based on the provided token and selected language
     const refreshContext = (credentials?: Credentials) => {
@@ -300,7 +480,7 @@ export const ApiProvider = <Prefs extends object = {}>({
 
       updateApiConfiguration({
         token: credentials?.token,
-        language,
+        language: languageRef.current,
       });
 
       setApiContext(() => ({
@@ -331,7 +511,16 @@ export const ApiProvider = <Prefs extends object = {}>({
         refreshContext();
         setHasResolvedInitialCredentials(true);
       });
-  }, [keychainServices, language, username, updateApiConfiguration]);
+  }, [keychainServices, username, updateApiConfiguration]);
+
+  // Language changes only need to update API headers, not re-read Keychain
+  useEffect(() => {
+    if (!hasResolvedInitialCredentials) return;
+    updateApiConfiguration({
+      token: tokenRef.current || undefined,
+      language,
+    });
+  }, [hasResolvedInitialCredentials, language, updateApiConfiguration]);
 
   useEffect(() => {
     // Track connectivity. Screens show it with the offline banner
@@ -361,8 +550,7 @@ export const ApiProvider = <Prefs extends object = {}>({
   const [isCacheRestored, setIsCacheRestored] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    queryPersister
-      .restoreQueries(queryClient)
+    restorePersistedQueries(queryClient)
       .catch(e => console.warn('Could not restore the saved queries', e))
       .finally(() => {
         if (!cancelled) setIsCacheRestored(true);

@@ -1,4 +1,4 @@
-import { Document } from 'react-native-render-html';
+import type { Document } from 'react-native-render-html';
 
 import Autolinker from 'autolinker';
 import { innerText } from 'domutils';

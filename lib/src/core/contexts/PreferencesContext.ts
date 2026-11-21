@@ -84,6 +84,49 @@ export const PreferencesContext = createContext<
   PreferencesContextProps<any> | undefined
 >(undefined);
 
+/** Narrow context for text accessibility settings so Text doesn't re-render on unrelated preference writes */
+export const AccessibilityContext = createContext<Accessibility>({});
+
+/** Narrow context for theme/language/username preferences used by root providers */
+export type DisplayPreferences = {
+  colorScheme: CommonPreferences['colorScheme'];
+  language: CommonPreferences['language'];
+  username: CommonPreferences['username'];
+};
+export const DisplayPreferencesContext = createContext<
+  DisplayPreferences | undefined
+>(undefined);
+
+/** Stable setter context so write-only consumers never re-render when preferences change */
+export const PreferencesUpdateContext = createContext<
+  UpdatePreference<any> | undefined
+>(undefined);
+
+export const useAccessibilityPreferences = () =>
+  useContext(AccessibilityContext);
+
+export const useDisplayPreferences = (): DisplayPreferences => {
+  const ctx = useContext(DisplayPreferencesContext);
+  if (!ctx) {
+    throw new Error(
+      'No PreferencesProvider found when calling useDisplayPreferences.',
+    );
+  }
+  return ctx;
+};
+
+export const useUpdatePreference = <Extra = {}>() => {
+  const ctx = useContext(PreferencesUpdateContext) as
+    | UpdatePreference<Extra>
+    | undefined;
+  if (!ctx) {
+    throw new Error(
+      'No PreferencesProvider found when calling useUpdatePreference.',
+    );
+  }
+  return ctx;
+};
+
 export const usePreferencesContext = <Extra = {}>() => {
   const preferencesContext = useContext(PreferencesContext) as
     | PreferencesContextProps<Extra>

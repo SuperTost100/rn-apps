@@ -6,14 +6,15 @@ import { PlaceCategory, PlaceOverview } from '@polito/api-client';
 import { useNavigation } from '@react-navigation/native';
 import { ShapeSource, SymbolLayer } from '@rnmapbox/maps';
 
-import { capitalize } from 'lodash';
-
 import { notNullish } from '../../../core/utils/predicates';
 import { useTextScale } from '../../../ui/hooks/useTextScale';
 import { useTheme } from '../../../ui/hooks/useTheme';
 import { DEFAULT_CATEGORY_MARKER } from '../constants';
 import { usePlaceCategoriesMap } from '../hooks/usePlaceCategoriesMap';
 import { SearchPlace, isPlace } from '../types';
+
+const capitalizeWord = (s: string) =>
+  s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
 
 interface MarkersLayerProps {
   selectedPoiId?: string;
@@ -118,44 +119,47 @@ export const MarkersLayer = ({
     subCategoryId,
   ]);
 
+  const shape = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features: pois.map((p, i) => ({
+        type: 'Feature' as const,
+        id: `poi-point-${p.id}`,
+        properties: {
+          id: p.id ?? '',
+          dark,
+          index: i,
+          markerUrl: p.markerUrl ?? '',
+          priority: p.priority ?? 100,
+          name: capitalizeWord(
+            isPlace(p)
+              ? [
+                  p.room.name ??
+                    p.category.subCategory?.name ??
+                    p.category.name,
+                  displayFloor ? `${t('common.floor')} ${p.floor.level}` : null,
+                ]
+                  .filter(notNullish)
+                  .join('\n')
+              : capitalizeWord(p.name ?? ''),
+          ),
+          color: p.color ?? '#000000',
+        },
+        geometry: {
+          type: 'Point' as const,
+          coordinates: [p.longitude, p.latitude],
+        },
+      })),
+    }),
+    [pois, dark, displayFloor, t],
+  );
+
   if (!pois) return null;
 
   return (
     <ShapeSource
       id="markersSource"
-      shape={{
-        type: 'FeatureCollection',
-        features: pois.map((p, i) => ({
-          type: 'Feature',
-          id: `poi-point-${p.id}`,
-          properties: {
-            id: p.id ?? '',
-            dark,
-            index: i,
-            markerUrl: p.markerUrl ?? '',
-            priority: p.priority ?? 100,
-            name: capitalize(
-              isPlace(p)
-                ? [
-                    p.room.name ??
-                      p.category.subCategory?.name ??
-                      p.category.name,
-                    displayFloor
-                      ? `${t('common.floor')} ${p.floor.level}`
-                      : null,
-                  ]
-                    .filter(notNullish)
-                    .join('\n')
-                : capitalize(p.name ?? ''),
-            ),
-            color: p.color ?? '#000000',
-          },
-          geometry: {
-            type: 'Point',
-            coordinates: [p.longitude, p.latitude],
-          },
-        })),
-      }}
+      shape={shape}
       onPress={({ features }) => {
         const selectedPoi = features?.[0]
           ? pois?.[features[0].properties?.index]

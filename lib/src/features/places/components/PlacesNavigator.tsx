@@ -1,4 +1,10 @@
-import { ComponentType, useContext, useMemo, useState } from 'react';
+import {
+  ComponentType,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageURISource, StyleSheet, View } from 'react-native';
 
@@ -56,6 +62,31 @@ export type PlacesStackParamList = {
 };
 
 const Map = createMapNavigator();
+
+const MAP_STYLE_JSON = JSON.stringify({
+  version: 8,
+  glyphs: 'https://app.didattica.polito.it/maps_fonts/{fontstack}/{range}.pbf',
+  sources: {},
+  layers: [],
+});
+
+const MAP_DEFAULT_OPTIONS = {
+  camera: {
+    animationDuration: 2000,
+    animationMode: 'flyTo' as const,
+    maxZoomLevel: MAX_ZOOM,
+  },
+  attributionEnabled: false,
+  compassEnabled: false,
+  styleJSON: MAP_STYLE_JSON,
+};
+
+const MapHeaderBackground = () => (
+  <View style={StyleSheet.absoluteFill}>
+    <TranslucentView fallbackOpacity={1} />
+    <Divider style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }} />
+  </View>
+);
 
 const MapDefaultContent = () => {
   const theme = useTheme();
@@ -152,57 +183,39 @@ export const PlacesNavigator = ({
   const theme = useTheme();
   const [floorId, setFloorId] = useState<string>();
 
-  const checkAndSetFloorId = (id?: string) => {
+  const checkAndSetFloorId = useCallback((id?: string) => {
     if (id) {
       setFloorId(id);
     }
-  };
+  }, []);
+  const titlesStyles = useTitlesStyles(theme);
+  const placesContextValue = useMemo(
+    () => ({
+      floorId,
+      setFloorId: checkAndSetFloorId,
+      showLogo: !headerOptions?.root,
+    }),
+    [floorId, checkAndSetFloorId, headerOptions?.root],
+  );
+  const screenOptions = useMemo(
+    () => ({
+      orientation: 'portrait' as const,
+      headerBackButtonDisplayMode: 'default' as const,
+      headerTransparent: true,
+      headerBackground: MapHeaderBackground,
+      mapDefaultOptions: MAP_DEFAULT_OPTIONS,
+      mapDefaultContent: MapDefaultContent,
+      ...titlesStyles,
+      ...headerOptions?.inner,
+    }),
+    [titlesStyles, headerOptions?.inner],
+  );
   // Location is asked for when the student taps "Go to my position", not
   // when the map opens: see PlacesScreen
 
   return (
-    <PlacesContext.Provider
-      value={{
-        floorId,
-        setFloorId: checkAndSetFloorId,
-        showLogo: !headerOptions?.root,
-      }}
-    >
-      <Map.Navigator
-        id="PlacesTabNavigator"
-        screenOptions={{
-          orientation: 'portrait',
-          headerBackButtonDisplayMode: 'default',
-          headerTransparent: true,
-          headerBackground: () => (
-            <View style={StyleSheet.absoluteFill}>
-              <TranslucentView fallbackOpacity={1} />
-              <Divider
-                style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}
-              />
-            </View>
-          ),
-          mapDefaultOptions: {
-            camera: {
-              animationDuration: 2000,
-              animationMode: 'flyTo',
-              maxZoomLevel: MAX_ZOOM,
-            },
-            attributionEnabled: false,
-            compassEnabled: false,
-            styleJSON: JSON.stringify({
-              version: 8,
-              glyphs:
-                'https://app.didattica.polito.it/maps_fonts/{fontstack}/{range}.pbf',
-              sources: {},
-              layers: [],
-            }),
-          },
-          mapDefaultContent: MapDefaultContent,
-          ...useTitlesStyles(theme),
-          ...headerOptions?.inner,
-        }}
-      >
+    <PlacesContext.Provider value={placesContextValue}>
+      <Map.Navigator id="PlacesTabNavigator" screenOptions={screenOptions}>
         <Map.Screen
           name="Places"
           component={PlacesScreen}

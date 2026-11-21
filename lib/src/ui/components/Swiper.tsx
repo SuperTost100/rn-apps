@@ -50,7 +50,8 @@ export const Swiper = <T,>({
       const { width: newWidth } = Dimensions.get('screen');
       setWidth(newWidth);
     };
-    Dimensions.addEventListener('change', updateDimensions);
+    const sub = Dimensions.addEventListener('change', updateDimensions);
+    return () => sub.remove();
   }, []);
 
   return (

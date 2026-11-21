@@ -1,4 +1,4 @@
-import { PropsWithChildren, useState } from 'react';
+import { PropsWithChildren, useCallback, useMemo, useState } from 'react';
 import { Animated, Easing, Image } from 'react-native';
 import BootSplash from 'react-native-bootsplash';
 
@@ -7,17 +7,20 @@ import { SplashContext } from '../../core/contexts/SplashContext';
 export function SplashProvider({ children }: PropsWithChildren) {
   const [isAppLoaded, setIsAppLoaded] = useState(false);
   const [isSplashLoaded, setIsSplashLoaded] = useState(false);
+  const handleAnimationEnd = useCallback(() => setIsSplashLoaded(true), []);
+  const contextValue = useMemo(
+    () => ({
+      isAppLoaded,
+      setIsAppLoaded,
+      isSplashLoaded,
+    }),
+    [isAppLoaded, isSplashLoaded],
+  );
   return (
-    <SplashContext.Provider
-      value={{
-        isAppLoaded,
-        setIsAppLoaded,
-        isSplashLoaded,
-      }}
-    >
+    <SplashContext.Provider value={contextValue}>
       {children}
       {isAppLoaded && !isSplashLoaded && (
-        <AnimatedBootSplash onAnimationEnd={() => setIsSplashLoaded(true)} />
+        <AnimatedBootSplash onAnimationEnd={handleAnimationEnd} />
       )}
     </SplashContext.Provider>
   );
@@ -40,14 +43,14 @@ const AnimatedBootSplash = ({ onAnimationEnd }: Props) => {
       Animated.timing(opacity, {
         useNativeDriver: true,
         toValue: 0,
-        duration: 300,
-        easing: Easing.inOut(Easing.ease),
+        duration: 180,
+        easing: Easing.out(Easing.ease),
       }).start();
       Animated.timing(scale, {
         useNativeDriver: true,
-        toValue: 4,
-        duration: 500,
-        easing: Easing.inOut(Easing.ease),
+        toValue: 2.5,
+        duration: 220,
+        easing: Easing.out(Easing.ease),
       }).start(() => {
         onAnimationEnd();
       });

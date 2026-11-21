@@ -10,8 +10,11 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
+  AccessibilityContext,
+  DisplayPreferencesContext,
   PreferencesContext,
   PreferencesContextProps,
+  PreferencesUpdateContext,
   editablePreferenceKeys as commonEditablePreferenceKeys,
   objectPreferenceKeys as commonObjectPreferenceKeys,
 } from '../contexts/PreferencesContext';
@@ -46,7 +49,10 @@ export const PreferencesProvider = <Extra extends Record<string, any> = {}>({
   const deviceLanguage = useDeviceLanguage();
 
   const editableKeys = useMemo(
-    () => [...commonEditablePreferenceKeys, ...extraEditableKeys],
+    () =>
+      Array.from(
+        new Set([...commonEditablePreferenceKeys, ...extraEditableKeys]),
+      ),
     [extraEditableKeys],
   );
 
@@ -80,12 +86,14 @@ export const PreferencesProvider = <Extra extends Record<string, any> = {}>({
   const updatePreference = useCallback(
     (key: keyof PreferencesContextProps<Extra> | string, value: unknown) => {
       const stringKey = String(key);
+      // Update state immediately so toggles and filters respond on the same frame
+      setPreferencesContext((oldP: PreferencesContextProps<Extra>) => ({
+        ...oldP,
+        [stringKey]: value,
+      }));
       if (value === null) {
-        AsyncStorage.removeItem(stringKey).then(() =>
-          setPreferencesContext((oldP: PreferencesContextProps<Extra>) => ({
-            ...oldP,
-            [stringKey]: value,
-          })),
+        AsyncStorage.removeItem(stringKey).catch(e =>
+          console.warn(`Could not remove preference ${stringKey}`, e),
         );
         return;
       }
@@ -99,11 +107,8 @@ export const PreferencesProvider = <Extra extends Record<string, any> = {}>({
         storageValue = value as string;
       }
 
-      AsyncStorage.setItem(stringKey, storageValue).then(() =>
-        setPreferencesContext((oldP: PreferencesContextProps<Extra>) => ({
-          ...oldP,
-          [stringKey]: value,
-        })),
+      AsyncStorage.setItem(stringKey, storageValue).catch(e =>
+        console.warn(`Could not persist preference ${stringKey}`, e),
       );
     },
     [objectKeysSet],
@@ -158,9 +163,28 @@ export const PreferencesProvider = <Extra extends Record<string, any> = {}>({
     preferencesInitialized.current = true;
   }, [preferencesContext]);
 
+  const displayPreferences = useMemo(
+    () => ({
+      colorScheme: preferencesContext.colorScheme,
+      language: preferencesContext.language,
+      username: preferencesContext.username,
+    }),
+    [
+      preferencesContext.colorScheme,
+      preferencesContext.language,
+      preferencesContext.username,
+    ],
+  );
+
   return (
-    <PreferencesContext.Provider value={preferencesContext}>
-      {preferencesInitialized.current && children}
-    </PreferencesContext.Provider>
+    <PreferencesUpdateContext.Provider value={updatePreference}>
+      <DisplayPreferencesContext.Provider value={displayPreferences}>
+        <AccessibilityContext.Provider value={preferencesContext.accessibility}>
+          <PreferencesContext.Provider value={preferencesContext}>
+            {preferencesInitialized.current && children}
+          </PreferencesContext.Provider>
+        </AccessibilityContext.Provider>
+      </DisplayPreferencesContext.Provider>
+    </PreferencesUpdateContext.Provider>
   );
 };

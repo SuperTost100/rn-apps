@@ -45,8 +45,6 @@ import { PlaceOverview } from '@polito/api-client';
 import { useHeaderHeight } from '@react-navigation/elements';
 import Mapbox from '@rnmapbox/maps';
 
-import { debounce } from 'lodash';
-
 import { IS_IOS } from '../../../core/constants';
 import { usePreferencesContext } from '../../../core/contexts/PreferencesContext';
 import { useScreenTitle } from '../../../core/hooks/useScreenTitle';
@@ -338,19 +336,12 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
     return places;
   }, [categoryId, debouncedSearch, places, subCategoryId]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const triggerSearch = useCallback(
-    debounce(
-      (searchTerm: string) =>
-        setDebouncedSearch(searchTerm.trim().toLowerCase()),
-      300,
-    ),
-    [],
-  );
-
   useEffect(() => {
-    triggerSearch(search);
-  }, [search, triggerSearch]);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim().toLowerCase());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   useEffect(() => {
     if (campus) setFloorId(campus.floors?.find(f => f.level >= 0)?.id);
@@ -504,7 +495,7 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
                 }) => {
                   setFloorId(selectedFloorId);
                 }}
-                actions={campus.floors
+                actions={[...campus.floors]
                   .sort((a, b) => a.level - b.level)
                   .map(f => ({
                     id: f.id,
@@ -547,7 +538,9 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
           animatedPosition={bottomSheetPosition}
           search={search}
           onSearchChange={setSearch}
-          onSearchTrigger={() => triggerSearch(search)}
+          onSearchTrigger={() =>
+            setDebouncedSearch(search.trim().toLowerCase())
+          }
           onSearchClear={() => {
             setSearch('');
             setDebouncedSearch('');

@@ -44,7 +44,7 @@ import {
   NativeStackNavigationOptions,
   NativeStackNavigatorProps,
 } from '@react-navigation/native-stack';
-import { BackgroundLayer, Camera, MapView } from '@rnmapbox/maps';
+import Mapbox, { BackgroundLayer, Camera, MapView } from '@rnmapbox/maps';
 
 import { IS_ANDROID, IS_IOS } from '../../../core/constants';
 import { useDeviceOrientation } from '../../../core/hooks/useDeviceOrientation';
@@ -53,6 +53,9 @@ import { ActivityIndicator } from '../../../ui/components/ActivityIndicator';
 import { useTextScale } from '../../../ui/hooks/useTextScale';
 import { GlobalStyles } from '../../../ui/styles/GlobalStyles';
 import { MapNavigatorContext } from '../contexts/MapNavigatorContext';
+
+// Initialize Mapbox lazily when the map navigator module actually loads
+Mapbox.setAccessToken(process.env.MAPBOX_TOKEN || 'no_token');
 
 interface Insets {
   top?: number;
@@ -142,31 +145,39 @@ const MapNavigator = ({
   const parentHeaderBack = useContext(HeaderBackContext);
   const { isLarge } = useTextScale();
 
-  const headerBack = previousDescriptor
-    ? {
-        title: getHeaderTitle(
-          previousDescriptor.options,
-          previousDescriptor.route.name,
-        ),
-      }
-    : parentHeaderBack;
+  const headerBack = useMemo(
+    () =>
+      previousDescriptor
+        ? {
+            title: getHeaderTitle(
+              previousDescriptor.options,
+              previousDescriptor.route.name,
+            ),
+          }
+        : parentHeaderBack,
+    [previousDescriptor, parentHeaderBack],
+  );
   const canGoBack = headerBack !== undefined;
   const title = getHeaderTitle(
     currentRoute.options,
     state.routes[state.index].name,
   );
   const orientation = useDeviceOrientation();
-  const [rotating, setRotating] = useState(IS_IOS);
+  const prevOrientation = useRef(orientation);
+  const [rotating, setRotating] = useState(false);
   const MapDefaultContent = currentRoute.options?.mapDefaultContent;
   const MapContent = currentRoute.options?.mapContent;
   const [selectedId, setSelectedId] = useState<string>('');
 
   useEffect(() => {
+    if (prevOrientation.current === orientation) return;
+    prevOrientation.current = orientation;
     if (IS_IOS) {
       setRotating(true);
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         setRotating(false);
-      }, 1500);
+      }, 450);
+      return () => clearTimeout(timer);
     }
   }, [orientation]);
 
@@ -256,6 +267,20 @@ const MapNavigator = ({
     },
   });
 
+  const headerBackValue = useMemo(
+    () =>
+      headerBack
+        ? 'href' in headerBack
+          ? headerBack
+          : { ...headerBack, href: '' }
+        : undefined,
+    [headerBack],
+  );
+  const mapContextValue = useMemo(
+    () => ({ mapRef, cameraRef, selectedId, setSelectedId }),
+    [selectedId],
+  );
+
   return (
     <NavigationContent>
       <GestureHandlerRootView style={GlobalStyles.grow}>
@@ -269,11 +294,7 @@ const MapNavigator = ({
             header={
               header !== undefined ? (
                 header({
-                  back: headerBack
-                    ? 'href' in headerBack
-                      ? headerBack
-                      : { ...headerBack, href: '' }
-                    : undefined,
+                  back: headerBackValue,
                   options: currentRoute.options,
                   route: currentRoute.route,
                   navigation: currentRoute.navigation,
@@ -358,15 +379,7 @@ const MapNavigator = ({
               )
             }
           >
-            <HeaderBackContext.Provider
-              value={
-                headerBack
-                  ? 'href' in headerBack
-                    ? headerBack
-                    : { ...headerBack, href: '' }
-                  : undefined
-              }
-            >
+            <HeaderBackContext.Provider value={headerBackValue}>
               <MapView
                 onPress={() => {
                   if (isLarge) {
@@ -384,9 +397,7 @@ const MapNavigator = ({
                 {MapContent && <MapContent />}
               </MapView>
 
-              <MapNavigatorContext.Provider
-                value={{ mapRef, cameraRef, selectedId, setSelectedId }}
-              >
+              <MapNavigatorContext.Provider value={mapContextValue}>
                 {!rotating ? (
                   <Route renderRoute={currentRoute.render} />
                 ) : (

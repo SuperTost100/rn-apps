@@ -113,7 +113,17 @@ export const Tabs = ({
   const [tabLayouts, setTabLayouts] = useState<
     Record<number, { x: number; width: number }>
   >({});
-  const [viewport, setViewport] = useState({ x: 0, width: 0, content: 0 });
+  const viewportRef = useRef({ x: 0, width: 0, content: 0 });
+  const [fades, setFades] = useState({ left: false, right: false });
+  const [layoutVersion, setLayoutVersion] = useState(0);
+  const updateFades = () => {
+    const v = viewportRef.current;
+    const left = v.x > 1;
+    const right = v.width > 0 && v.x + v.width < v.content - 1;
+    setFades(prev =>
+      prev.left === left && prev.right === right ? prev : { left, right },
+    );
+  };
   const selectedIndex = selectedIndexOf(children, selectedIndexes);
   const tabCount = Children.count(children);
 
@@ -150,18 +160,19 @@ export const Tabs = ({
   // Keep the selected tab in view, with room for the fade beside it
   useEffect(() => {
     const pos = positions.current[selectedIndex];
-    if (!pos || !viewport.width) return;
+    const vp = viewportRef.current;
+    if (!pos || !vp.width) return;
     const margin = fadeColor ? FADE_WIDTH : 0;
-    if (pos.x - margin < viewport.x) {
+    if (pos.x - margin < vp.x) {
       scrollRef.current?.scrollTo({ x: Math.max(0, pos.x - margin) });
-    } else if (pos.x + pos.width + margin > viewport.x + viewport.width) {
+    } else if (pos.x + pos.width + margin > vp.x + vp.width) {
       scrollRef.current?.scrollTo({
-        x: pos.x + pos.width + margin - viewport.width,
+        x: pos.x + pos.width + margin - vp.width,
       });
     }
     // Only when the selection or the size changes, not on every scroll
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIndex, viewport.width, viewport.content]);
+  }, [selectedIndex, layoutVersion]);
 
   const items = Children.map(children, (c, i) => {
     if (isValidElement(c)) {
@@ -206,17 +217,25 @@ export const Tabs = ({
       horizontal
       scrollEventThrottle={32}
       onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
-        const x = e.nativeEvent.contentOffset.x;
-        setViewport(v => (Math.abs(v.x - x) < 1 ? v : { ...v, x }));
+        viewportRef.current.x = e.nativeEvent.contentOffset.x;
+        if (fadeColor) updateFades();
         onScroll?.(e);
       }}
       onLayout={e => {
         const width = e.nativeEvent.layout.width;
-        setViewport(v => (v.width === width ? v : { ...v, width }));
+        if (viewportRef.current.width !== width) {
+          viewportRef.current.width = width;
+          setLayoutVersion(v => v + 1);
+          if (fadeColor) updateFades();
+        }
         onLayout?.(e);
       }}
       onContentSizeChange={(w, h) => {
-        setViewport(v => (v.content === w ? v : { ...v, content: w }));
+        if (viewportRef.current.content !== w) {
+          viewportRef.current.content = w;
+          setLayoutVersion(v => v + 1);
+          if (fadeColor) updateFades();
+        }
         onContentSizeChange?.(w, h);
       }}
       contentContainerStyle={[
@@ -246,13 +265,11 @@ export const Tabs = ({
 
   if (!fadeColor) return scroll;
 
-  const moreLeft = viewport.x > 1;
-  const moreRight = viewport.x + viewport.width < viewport.content - 1;
   return (
     <View style={[styles.wrapper, style]}>
       {scroll}
-      {moreLeft && <EdgeFade color={fadeColor} side="left" />}
-      {moreRight && <EdgeFade color={fadeColor} side="right" />}
+      {fades.left && <EdgeFade color={fadeColor} side="left" />}
+      {fades.right && <EdgeFade color={fadeColor} side="right" />}
     </View>
   );
 };

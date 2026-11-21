@@ -5,6 +5,7 @@ import {
   isValidElement,
   useCallback,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -44,17 +45,18 @@ export const List = ({
   const { layout, controls } = useTheme();
   // Whether each row has a leading column, as the ListItem inside reports it
   const [leading, setLeading] = useState<Record<number, boolean>>({});
+  const guessesRef = useRef<Record<number, boolean>>({});
   const reporters = useMemo(() => new Map<number, (v: boolean) => void>(), []);
   const reporterFor = useCallback(
     (index: number) => {
       let reporter = reporters.get(index);
       if (!reporter) {
         reporter = (hasLeadingItem: boolean) =>
-          setLeading(prev =>
-            prev[index] === hasLeadingItem
-              ? prev
-              : { ...prev, [index]: hasLeadingItem },
-          );
+          setLeading(prev => {
+            const effective = prev[index] ?? guessesRef.current[index];
+            if (effective === hasLeadingItem) return prev;
+            return { ...prev, [index]: hasLeadingItem };
+          });
         reporters.set(index, reporter);
       }
       return reporter;
@@ -74,8 +76,9 @@ export const List = ({
   return (
     <>
       {items.map((c, i) => {
-        const hasLeadingItem =
-          leading[i] ?? looksLikeItHasALeadingItem(c.props);
+        const guess = looksLikeItHasALeadingItem(c.props);
+        guessesRef.current[i] = guess;
+        const hasLeadingItem = leading[i] ?? guess;
         const indent =
           indented && hasLeadingItem ? textColumn : layout.cardPadding;
         return (

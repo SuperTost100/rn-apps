@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { usePreferencesContext } from '../../core/contexts/PreferencesContext';
+import { useAccessibilityPreferences } from '../../core/contexts/PreferencesContext';
 import { textScaleFromPercent } from '../utils/text-scale';
 
 /**
@@ -8,7 +8,7 @@ import { textScaleFromPercent } from '../utils/text-scale';
  * Text applies the scale by itself: use this only to switch layouts.
  */
 export const useTextScale = () => {
-  const { accessibility } = usePreferencesContext();
+  const accessibility = useAccessibilityPreferences();
   const percent = accessibility?.fontSize ?? 100;
   return useMemo(
     () => ({

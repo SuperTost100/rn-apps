@@ -10,7 +10,7 @@ import { LinkingOptions, ParamListBase } from '@react-navigation/native';
 import i18n from 'i18next';
 import { Settings } from 'luxon';
 
-import { usePreferencesContext } from '../../core/contexts/PreferencesContext';
+import { useDisplayPreferences } from '../../core/contexts/PreferencesContext';
 import { useSplashContext } from '../../core/contexts/SplashContext';
 import { ThemeContext } from '../contexts/ThemeContext';
 import { useMaterialTheme } from '../hooks/useMaterialTheme';
@@ -36,7 +36,7 @@ export const UiProvider = <T extends ParamListBase = ParamListBase>({
   themeOverrides,
   children,
 }: UiProviderProps<T>) => {
-  const { colorScheme, language } = usePreferencesContext();
+  const { colorScheme, language } = useDisplayPreferences();
   const safeAreaInsets = useSafeAreaInsets();
   const theme = useColorScheme();
   const { isAppLoaded } = useSplashContext();

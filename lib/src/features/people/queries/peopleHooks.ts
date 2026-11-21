@@ -19,6 +19,7 @@ export const useGetPeople = (search: string, enabled: boolean) => {
     queryKey: [PEOPLE_QUERY_PREFIX, search],
     queryFn: () => peopleClient.getPeople({ search }).then(pluckData),
     enabled: enabled,
+    persister: undefined,
   });
 };
 

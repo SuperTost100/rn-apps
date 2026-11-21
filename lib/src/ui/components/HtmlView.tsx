@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, TextStyle, View, useWindowDimensions } from 'react-native';
 import RenderHTML, {
   HTMLContentModel,
@@ -8,7 +8,6 @@ import RenderHTML, {
   TNodeChildrenRenderer,
   useInternalRenderer,
 } from 'react-native-render-html';
-import Video from 'react-native-video';
 
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -20,7 +19,7 @@ import { replaceElement } from 'domutils';
 import type { ImageLoadEventData } from 'expo-image';
 import { parseDocument } from 'htmlparser2';
 
-import { usePreferencesContext } from '../../core/contexts/PreferencesContext';
+import { useAccessibilityPreferences } from '../../core/contexts/PreferencesContext';
 import { useStylesheet } from '../hooks/useStylesheet';
 import { useTextScale } from '../hooks/useTextScale';
 import { useTheme } from '../hooks/useTheme';
@@ -120,6 +119,9 @@ const customHTMLElementModels = {
 
 const createCustomVideoRenderer = (variant: string) => {
   return (props: InternalRendererProps<any>) => {
+    const Video = (
+      require('react-native-video') as typeof import('react-native-video')
+    ).default;
     const { width: screenWidth } = useWindowDimensions();
     const uri = props.tnode.attributes.src ?? '';
     const [isLoading, setIsLoading] = useState(true);
@@ -203,7 +205,7 @@ const createCustomVideoRenderer = (variant: string) => {
 
 const createCustomTextRenderer = (variant: string) => {
   return (props: InternalRendererProps<any>) => {
-    const { accessibility } = usePreferencesContext();
+    const accessibility = useAccessibilityPreferences();
     const { fontSizes } = useTheme();
     const tnode = props.tnode;
 
@@ -334,7 +336,17 @@ const HTML_SYSTEM_FONTS = [
   'Montserrat-BoldItalic',
 ];
 
-export const HtmlView = ({ variant, props }: HtmlViewProps) => {
+const IGNORED_STYLES_ONBOARDING: NonNullable<RenderHTMLProps['ignoredStyles']> =
+  ['fontFamily', 'color', 'backgroundColor'];
+const IGNORED_STYLES_DEFAULT: NonNullable<RenderHTMLProps['ignoredStyles']> = [
+  'fontFamily',
+  'color',
+  'backgroundColor',
+  'width',
+  'height',
+];
+
+export const HtmlView = memo(({ variant, props }: HtmlViewProps) => {
   const { colors, palettes, spacing, fontSizes, fontFamilies } = useTheme();
   const { width } = useWindowDimensions();
   const styles = useStylesheet(createStyles);
@@ -343,12 +355,6 @@ export const HtmlView = ({ variant, props }: HtmlViewProps) => {
     () => resolveFontFace(fontFamilies.body, '400', false),
     [fontFamilies.body],
   );
-  // Links and headings are drawn by the library, not by the renderers
-  // below, so they get the in-app text size here
-  const scaled = <T extends object>(style: T & { fontSize?: number }) => ({
-    ...style,
-    fontSize: (style.fontSize ?? fontSizes.md) * scale,
-  });
 
   // Text nodes go through the text renderer above, in the app's text
   // variant and size, only when they sit in an element of their own
@@ -357,21 +363,61 @@ export const HtmlView = ({ variant, props }: HtmlViewProps) => {
     variant === 'prose' ||
     variant === 'onboarding' ||
     (variant === 'cta' && isLarge);
-  const processedSource = wrapsText
-    ? {
-        ...props.source,
-        html:
-          'html' in props.source && props.source.html
-            ? wrapText(props.source.html)
-            : '',
-      }
-    : undefined;
+  const rawHtml =
+    'html' in props.source ? (props.source.html ?? '') : undefined;
+  const processedSource = useMemo(() => {
+    if (!wrapsText) return undefined;
+    return {
+      ...props.source,
+      html: rawHtml ? wrapText(rawHtml) : '',
+    };
+  }, [wrapsText, props.source, rawHtml]);
+
+  const defaultTextProps = useMemo(
+    () => ({
+      selectable: variant !== 'onboarding',
+      selectionColor: palettes.secondary[600],
+    }),
+    [variant, palettes.secondary],
+  );
+
+  const baseStyle = useMemo(
+    () => ({
+      padding: spacing[4],
+      color: colors.prose,
+      fontFamily: bodyFace.fontFamily ?? 'Montserrat-Regular',
+      fontSize: fontSizes.md,
+      ...(props.baseStyle ?? {}),
+    }),
+    [spacing, colors.prose, bodyFace.fontFamily, fontSizes.md, props.baseStyle],
+  );
+
+  // Links and headings are drawn by the library, not by the renderers
+  // below, so they get the in-app text size here
+  const tagsStyles = useMemo(() => {
+    const scaled = <T extends object>(style: T & { fontSize?: number }) => ({
+      ...style,
+      fontSize: (style.fontSize ?? fontSizes.md) * scale,
+    });
+    return {
+      p: styles.paragraph,
+      b: styles.bold,
+      img: styles.image,
+      a: scaled(styles.link),
+      h1: scaled(styles.h1),
+      h2: scaled(styles.h2),
+      h3: scaled(styles.h3),
+      h4: scaled(styles.h4),
+      h5: scaled(styles.h5),
+      h6: scaled(styles.h6),
+    };
+  }, [styles, fontSizes.md, scale]);
 
   // List bullets and numbers are drawn by the library: when the text goes
   // through the text renderer, they take its size and line height, so the
   // marker sits on the first line at every text size
-  const renderersProps = useMemo(() => {
-    if (!wrapsText) return undefined;
+  const mergedRenderersProps = useMemo(() => {
+    if (!wrapsText) return props.renderersProps;
     const markerTextStyle = {
       ...bodyFace,
       fontSize: fontSizes.md * scale,
@@ -380,67 +426,48 @@ export const HtmlView = ({ variant, props }: HtmlViewProps) => {
     return {
       ul: { markerTextStyle, enableDynamicMarkerBoxWidth: true },
       ol: { markerTextStyle, enableDynamicMarkerBoxWidth: true },
+      ...props.renderersProps,
     };
-  }, [wrapsText, bodyFace, fontSizes.md, scale]);
+  }, [wrapsText, bodyFace, fontSizes.md, scale, props.renderersProps]);
 
-  const renderers = useMemo(
-    () => ({
-      text: createCustomTextRenderer(variant),
-      span: createCustomTextRenderer(variant),
-      b: createCustomTextRenderer(variant),
-      strong: createCustomTextRenderer(variant),
-      i: createCustomTextRenderer(variant),
-      em: createCustomTextRenderer(variant),
-      p: createCustomTextRenderer(variant),
+  const renderers = useMemo(() => {
+    const textRenderer = createCustomTextRenderer(variant);
+    return {
+      text: textRenderer,
+      span: textRenderer,
+      b: textRenderer,
+      strong: textRenderer,
+      i: textRenderer,
+      em: textRenderer,
+      p: textRenderer,
       img: createCustomImageRenderer(variant),
       video: createCustomVideoRenderer(variant),
-    }),
-    [variant],
-  );
+    };
+  }, [variant]);
 
   return (
     <RenderHTML
       contentWidth={width}
-      defaultTextProps={{
-        selectable: variant !== 'onboarding',
-        selectionColor: palettes.secondary[600],
-      }}
+      defaultTextProps={defaultTextProps}
       systemFonts={HTML_SYSTEM_FONTS}
       {...props}
       source={processedSource ?? props.source}
-      baseStyle={{
-        padding: spacing[4],
-        color: colors.prose,
-        fontFamily: bodyFace.fontFamily ?? 'Montserrat-Regular',
-        fontSize: fontSizes.md,
-        ...(props.baseStyle ?? {}),
-      }}
-      tagsStyles={{
-        p: styles.paragraph,
-        b: styles.bold,
-        img: styles.image,
-        a: scaled(styles.link),
-        h1: scaled(styles.h1),
-        h2: scaled(styles.h2),
-        h3: scaled(styles.h3),
-        h4: scaled(styles.h4),
-        h5: scaled(styles.h5),
-        h6: scaled(styles.h6),
-      }}
+      baseStyle={baseStyle}
+      tagsStyles={tagsStyles}
       ignoredStyles={
         variant === 'onboarding'
-          ? ['fontFamily', 'color', 'backgroundColor']
-          : ['fontFamily', 'color', 'backgroundColor', 'width', 'height']
+          ? IGNORED_STYLES_ONBOARDING
+          : IGNORED_STYLES_DEFAULT
       }
       enableExperimentalBRCollapsing
       enableExperimentalGhostLinesPrevention
       enableCSSInlineProcessing
       renderers={renderers}
-      renderersProps={{ ...renderersProps, ...props.renderersProps }}
+      renderersProps={mergedRenderersProps}
       customHTMLElementModels={customHTMLElementModels}
     />
   );
-};
+});
 
 const createStyles = ({
   spacing,

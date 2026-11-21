@@ -33,20 +33,24 @@ export const useTabRootHeaderOptions = (): NativeStackNavigationOptions =>
  */
 export const useInnerHeaderOptions = (): NativeStackNavigationOptions => {
   const { colors } = useTheme();
-  return {
-    ...useInnerTitleOptions(),
-    headerLargeTitle: false,
-    headerTransparent: false,
-    headerShadowVisible: false,
-    headerBackButtonDisplayMode: 'minimal',
-    headerStyle: { backgroundColor: colors.surface },
-    // The hairline under the header, drawn on the content so it looks the
-    // same on both platforms (the native shadow is a blur on Android)
-    contentStyle: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.divider,
-    },
-  };
+  const titleOptions = useInnerTitleOptions();
+  return useMemo(
+    () => ({
+      ...titleOptions,
+      headerLargeTitle: false,
+      headerTransparent: false,
+      headerShadowVisible: false,
+      headerBackButtonDisplayMode: 'minimal',
+      headerStyle: { backgroundColor: colors.surface },
+      // The hairline under the header, drawn on the content so it looks the
+      // same on both platforms (the native shadow is a blur on Android)
+      contentStyle: {
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: colors.divider,
+      },
+    }),
+    [titleOptions, colors.surface, colors.divider],
+  );
 };
 
 /**
@@ -55,11 +59,15 @@ export const useInnerHeaderOptions = (): NativeStackNavigationOptions => {
  */
 export const useInnerTitleOptions = (): NativeStackNavigationOptions => {
   const theme = useTheme();
-  return {
-    ...useTitlesStyles(theme, 'inner'),
-    headerTitleAlign: 'left',
-    headerTintColor: theme.colors.title,
-  };
+  const titleStyles = useTitlesStyles(theme, 'inner');
+  return useMemo(
+    () => ({
+      ...titleStyles,
+      headerTitleAlign: 'left',
+      headerTintColor: theme.colors.title,
+    }),
+    [titleStyles, theme.colors.title],
+  );
 };
 
 /** For screens whose first row is a tab row that draws its own line */

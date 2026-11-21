@@ -1,7 +1,9 @@
-import { ReactElement } from 'react';
-import { Image, StyleSheet, TouchableHighlightProps, View } from 'react-native';
+import { ReactElement, memo } from 'react';
+import { StyleSheet, TouchableHighlightProps, View } from 'react-native';
 
 import { Person } from '@polito/api-client';
+
+import { Image } from 'expo-image';
 
 import { useStylesheet } from '../hooks/useStylesheet';
 import { Theme } from '../types/Theme';
@@ -28,39 +30,41 @@ const initialsOf = (person: AvatarPerson) =>
  * A person's picture, or their initials on a round tile. Decorative: the row
  * or card around it names the person.
  */
-export const PersonAvatar = ({
-  person,
-  size,
-}: {
-  person: AvatarPerson | undefined;
-  /** Default: the 40 px leading column */
-  size?: number;
-}) => {
-  const styles = useStylesheet(createStyles);
-  const sized = size ? { width: size, height: size } : undefined;
-  return person?.picture ? (
-    <Image
-      source={{ uri: person.picture }}
-      style={[styles.avatar, sized]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    />
-  ) : (
-    <View
-      style={[styles.avatar, styles.initials, sized]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Text
-        variant={size && size > 48 ? 'cardTitle' : 'label'}
-        style={styles.initialsText}
-        maxFontSize={size && size > 48 ? 32 : 20}
+export const PersonAvatar = memo(
+  ({
+    person,
+    size,
+  }: {
+    person: AvatarPerson | undefined;
+    /** Default: the 40 px leading column */
+    size?: number;
+  }) => {
+    const styles = useStylesheet(createStyles);
+    const sized = size ? { width: size, height: size } : undefined;
+    return person?.picture ? (
+      <Image
+        source={{ uri: person.picture }}
+        style={[styles.avatar, sized]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      />
+    ) : (
+      <View
+        style={[styles.avatar, styles.initials, sized]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
       >
-        {person ? initialsOf(person) : ''}
-      </Text>
-    </View>
-  );
-};
+        <Text
+          variant={size && size > 48 ? 'cardTitle' : 'label'}
+          style={styles.initialsText}
+          maxFontSize={size && size > 48 ? 32 : 20}
+        >
+          {person ? initialsOf(person) : ''}
+        </Text>
+      </View>
+    );
+  },
+);
 
 /**
  * A person: their picture, or their initials on a round avatar, in the

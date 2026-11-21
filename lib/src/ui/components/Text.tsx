@@ -7,7 +7,7 @@ import {
   TextStyle,
 } from 'react-native';
 
-import { usePreferencesContext } from '../../core/contexts/PreferencesContext';
+import { useAccessibilityPreferences } from '../../core/contexts/PreferencesContext';
 import { useTheme } from '../hooks/useTheme';
 import { Colors, TextVariant, Theme } from '../types/Theme';
 import { resolveFontFace } from '../utils/font-face';
@@ -90,13 +90,17 @@ export const Text = ({
 }: TextProps) => {
   const { colors, fontFamilies, fontWeights, fontSizes, textVariants } =
     useTheme();
-  const { accessibility } = usePreferencesContext();
+  const accessibility = useAccessibilityPreferences();
   const scale = textScaleFromPercent(accessibility?.fontSize);
   const variantStyle = textVariants[variant];
+  const needsWordFit = keepWords && scale > 1;
   // Shrink factor for keepWords; starts again when the text or size changes
   const [fit, setFit] = useState(1);
-  const textKey = typeof children === 'string' ? children : undefined;
-  useEffect(() => setFit(1), [textKey, scale]);
+  const textKey =
+    needsWordFit && typeof children === 'string' ? children : undefined;
+  useEffect(() => {
+    setFit(prev => (prev === 1 ? prev : 1));
+  }, [textKey, scale, needsWordFit]);
   const isLongProse = variant === 'longProse';
   const wordSpacing = fontSizes.md * 0.16;
 
@@ -165,14 +169,15 @@ export const Text = ({
     fit,
   ]);
 
-  const handleTextLayout = keepWords
-    ? (e: { nativeEvent: TextLayoutEventData }) => {
-        if (sizeStyle.canShrink && breaksInsideWord(e.nativeEvent.lines)) {
-          setFit(value => value * FIT_STEP);
+  const handleTextLayout =
+    needsWordFit && sizeStyle.canShrink
+      ? (e: { nativeEvent: TextLayoutEventData }) => {
+          if (breaksInsideWord(e.nativeEvent.lines)) {
+            setFit(value => value * FIT_STEP);
+          }
+          onTextLayout?.(e as any);
         }
-        onTextLayout?.(e as any);
-      }
-    : onTextLayout;
+      : onTextLayout;
 
   // The family file that has the final weight, after the screen's overrides:
   // a weight from style or the weight prop wins, a family alone keeps its own

@@ -1,4 +1,4 @@
-import { ReactElement } from 'react';
+import { ReactElement, memo } from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 /**
@@ -320,7 +320,7 @@ interface Props {
 }
 
 /** A decorative outline glyph: the control around it carries the label */
-export const OutlineIcon = ({ name, color, size = 24 }: Props) => (
+export const OutlineIcon = memo(({ name, color, size = 24 }: Props) => (
   <Svg
     width={size}
     height={size}
@@ -337,4 +337,4 @@ export const OutlineIcon = ({ name, color, size = 24 }: Props) => (
   >
     {glyphs[name]}
   </Svg>
-);
+));

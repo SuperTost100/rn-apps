@@ -17,16 +17,18 @@ export const LiveIndicator = ({ showText }: Props) => {
   const anim = useRef(new Animated.Value(1));
 
   useEffect(() => {
-    Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(anim.current, {
           toValue: 0,
           duration: 1200,
-          useNativeDriver: false,
+          useNativeDriver: true,
           easing: Easing.out(Easing.ease),
         }),
       ]),
-    ).start();
+    );
+    loop.start();
+    return () => loop.stop();
   }, []);
 
   return (

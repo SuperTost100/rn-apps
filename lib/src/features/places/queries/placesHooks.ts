@@ -68,6 +68,8 @@ export const useGetBuildings = (
     queryFn: () => placesClient.getBuildings(params as GetBuildingsRequest),
     staleTime: Infinity,
     enabled: params.siteId != null,
+    // Keep site-wide building list persisted, skip transient search-term queries
+    ...(params.search ? { persister: undefined } : {}),
   });
 };
 
@@ -104,6 +106,7 @@ export const useGetPlaces = (params: GetPlacesRequest) => {
     queryFn: () => placesClient.getPlaces(params),
     enabled: params.siteId != null,
     staleTime: Infinity,
+    ...(params.search ? { persister: undefined } : {}),
   });
 };
 
@@ -121,7 +124,8 @@ export const useGetFreeRooms = (params: Partial<GetFreeRoomsRequest>) => {
     queryKey: key,
     queryFn: () => placesClient.getFreeRooms(params as GetFreeRoomsRequest),
     enabled: params.siteId != null,
-    staleTime: Infinity,
+    staleTime: 60_000,
+    persister: undefined,
   });
 };
 

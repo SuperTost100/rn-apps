@@ -87,6 +87,11 @@ export const PlacesBottomSheet = forwardRef<
           />
         )}
         <BottomSheetFlatList
+          keyExtractor={(item: ListItemProps, index: number) =>
+            typeof item.title === 'string'
+              ? `${item.title}-${index}`
+              : String(index)
+          }
           renderItem={({ item }: { item: ListItemProps }) => (
             <ListItem
               leadingItem={<Icon icon={faMapPin} size={fontSizes['2xl']} />}

@@ -1,41 +1,60 @@
-import { DateTime, IANAZone } from 'luxon';
+import { DateTime, IANAZone, Settings } from 'luxon';
 
 const MACHINE_DATE_REGEX = /([0-9]{4})-0?([0-9]+)-0?([0-9]+)/;
 
 export const APP_TIMEZONE = IANAZone.create('Europe/Rome');
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+const getFormatter = (
+  key: string,
+  locale: string | undefined,
+  options: Intl.DateTimeFormatOptions,
+) => {
+  const cacheKey = `${locale ?? 'default'}:${key}`;
+  let fmt = formatters.get(cacheKey);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, {
+      timeZone: 'Europe/Rome',
+      ...options,
+    });
+    formatters.set(cacheKey, fmt);
+  }
+  return fmt;
+};
+
+const pad2 = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+
 export const formatDate = (date: Date) => {
-  return DateTime.fromJSDate(date, {
-    zone: APP_TIMEZONE,
-  }).toFormat('dd/MM/yyyy');
+  const dt = DateTime.fromJSDate(date, { zone: APP_TIMEZONE });
+  return `${pad2(dt.day)}/${pad2(dt.month)}/${dt.year}`;
 };
 
 export const formatReadableDate = (date: Date, short = false) => {
-  return DateTime.fromJSDate(date, {
-    zone: APP_TIMEZONE,
-  }).toLocaleString({
+  const locale = Settings.defaultLocale || undefined;
+  return getFormatter(short ? 'md-short' : 'md-long', locale, {
     month: short ? 'short' : 'long',
     day: 'numeric',
-  });
+  }).format(date);
 };
 
 export const formatDateFromString = (date: string | null) => {
   if (!date) return '';
-  return DateTime.fromISO(date, {
-    zone: APP_TIMEZONE,
-  }).toFormat('dd/MM/yyyy');
+  const dt = DateTime.fromISO(date, { zone: APP_TIMEZONE });
+  return `${pad2(dt.day)}/${pad2(dt.month)}/${dt.year}`;
 };
 
 export const formatDateTime = (date: Date) => {
-  return `${formatDate(date)} ${formatTime(date, 'HH:mm')}`;
+  const dt = DateTime.fromJSDate(date, { zone: APP_TIMEZONE });
+  return `${pad2(dt.day)}/${pad2(dt.month)}/${dt.year} ${pad2(dt.hour)}:${pad2(dt.minute)}`;
 };
 
 export const formatDateTimeAccessibility = (
   date: Date,
 ): { date: string; time: string } => {
+  const dt = DateTime.fromJSDate(date, { zone: APP_TIMEZONE });
   return {
-    date: formatDate(date),
-    time: formatTime(date, 'HH:mm'),
+    date: `${pad2(dt.day)}/${pad2(dt.month)}/${dt.year}`,
+    time: `${pad2(dt.hour)}:${pad2(dt.minute)}`,
   };
 };
 

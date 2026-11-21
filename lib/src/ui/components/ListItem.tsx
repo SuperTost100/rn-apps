@@ -1,6 +1,7 @@
 import {
   ReactElement,
   createContext,
+  memo,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -79,214 +80,226 @@ export interface ListItemProps extends TouchableHighlightProps {
  * column, with leading and trailing centred on the row whatever the number of
  * lines. With linkTo or isAction a chevron ends the row on both platforms.
  */
-export const ListItem = ({
-  title,
-  titleStyle,
-  subtitle,
-  subtitleStyle,
-  subtitleProps,
-  leadingItem,
-  trailingItem,
-  chip,
-  chipLabel,
-  linkTo,
-  containerStyle,
-  onPress,
-  isAction,
-  showChevron,
-  disabled,
-  selected,
-  style,
-  card,
-  children,
-  inverted = false,
-  multilineTitle = false,
-  titleProps,
-  unread = false,
-  accessibilityLabel,
-  accessibilityRole,
-  accessibilityState,
-  ...rest
-}: ListItemProps) => {
-  const { colors, textVariants } = useTheme();
-  const { t } = useTranslation();
-  const styles = useStylesheet(createStyles);
-  const { isLarge, scale } = useTextScale();
-  const navigation = useNavigation<NativeStackNavigationProp<any>>();
-  const reportLeading = useContext(ListRowContext);
-  const hasLeadingItem = !!leadingItem;
+export const ListItem = memo(
+  ({
+    title,
+    titleStyle,
+    subtitle,
+    subtitleStyle,
+    subtitleProps,
+    leadingItem,
+    trailingItem,
+    chip,
+    chipLabel,
+    linkTo,
+    containerStyle,
+    onPress,
+    isAction,
+    showChevron,
+    disabled,
+    selected,
+    style,
+    card,
+    children,
+    inverted = false,
+    multilineTitle = false,
+    titleProps,
+    unread = false,
+    accessibilityLabel,
+    accessibilityRole,
+    accessibilityState,
+    ...rest
+  }: ListItemProps) => {
+    const { colors, textVariants } = useTheme();
+    const { t } = useTranslation();
+    const styles = useStylesheet(createStyles);
+    const { isLarge, scale } = useTextScale();
+    const navigation = useNavigation<NativeStackNavigationProp<any>>();
+    const reportLeading = useContext(ListRowContext);
+    const hasLeadingItem = !!leadingItem;
 
-  useLayoutEffect(() => {
-    reportLeading?.(hasLeadingItem);
-  }, [reportLeading, hasLeadingItem]);
+    useLayoutEffect(() => {
+      reportLeading?.(hasLeadingItem);
+    }, [reportLeading, hasLeadingItem]);
 
-  const titleLines = multilineTitle
-    ? undefined
-    : (titleProps?.numberOfLines ?? (isLarge ? 3 : 2));
+    const titleLines = multilineTitle
+      ? undefined
+      : (titleProps?.numberOfLines ?? (isLarge ? 3 : 2));
 
-  // At 100% the chip moves under the text when the title would otherwise be
-  // cut: a hidden copy of the title, as wide as the text column, counts its
-  // lines. Once under, it stays there until the title changes.
-  const [chipUnder, setChipUnder] = useState(false);
-  useEffect(() => setChipUnder(false), [title]);
-  const chipBelow = !!chip && (isLarge || !!card || chipUnder);
-  const measureTitle =
-    !!chip && !chipBelow && typeof title === 'string' && !!titleLines;
+    // At 100% the chip moves under the text when the title would otherwise be
+    // cut: a hidden copy of the title, as wide as the text column, counts its
+    // lines. Once under, it stays there until the title changes.
+    const [chipUnder, setChipUnder] = useState(false);
+    useEffect(() => {
+      setChipUnder(prev => (prev ? false : prev));
+    }, [title]);
+    const chipBelow = !!chip && (isLarge || !!card || chipUnder);
+    const measureTitle =
+      !!chip &&
+      !chipBelow &&
+      typeof title === 'string' &&
+      title.length > 18 &&
+      !!titleLines;
 
-  const titleElement =
-    typeof title === 'string' ? (
-      <View style={styles.titleRow}>
-        {/* The dot sits on the first line of a title that wraps */}
-        {unread && (
-          <View
+    const titleElement =
+      typeof title === 'string' ? (
+        <View style={styles.titleRow}>
+          {/* The dot sits on the first line of a title that wraps */}
+          {unread && (
+            <View
+              style={[
+                styles.unreadLine,
+                { height: textVariants.title.lineHeight * scale },
+              ]}
+            >
+              <UnreadBadge />
+            </View>
+          )}
+          <Text
+            variant="title"
+            weight={unread ? 'bold' : undefined}
             style={[
-              styles.unreadLine,
-              { height: textVariants.title.lineHeight * scale },
+              styles.title,
+              disabled && { color: colors.secondaryText },
+              titleStyle,
             ]}
+            ellipsizeMode={titleProps?.ellipsizeMode ?? 'tail'}
+            keepWords
+            {...titleProps}
+            numberOfLines={titleLines}
           >
-            <UnreadBadge />
-          </View>
-        )}
+            {title}
+          </Text>
+        </View>
+      ) : (
+        title
+      );
+
+    const subtitleElement = subtitle ? (
+      typeof subtitle === 'string' ? (
         <Text
-          variant="title"
-          weight={unread ? 'bold' : undefined}
-          style={[
-            styles.title,
-            disabled && { color: colors.secondaryText },
-            titleStyle,
-          ]}
-          ellipsizeMode={titleProps?.ellipsizeMode ?? 'tail'}
+          variant="secondaryText"
+          style={subtitleStyle}
+          numberOfLines={isLarge ? 3 : 2}
+          ellipsizeMode="tail"
           keepWords
-          {...titleProps}
-          numberOfLines={titleLines}
+          {...subtitleProps}
         >
-          {title}
+          {subtitle}
         </Text>
-      </View>
-    ) : (
-      title
-    );
-
-  const subtitleElement = subtitle ? (
-    typeof subtitle === 'string' ? (
-      <Text
-        variant="secondaryText"
-        style={subtitleStyle}
-        numberOfLines={isLarge ? 3 : 2}
-        ellipsizeMode="tail"
-        keepWords
-        {...subtitleProps}
-      >
-        {subtitle}
-      </Text>
-    ) : (
-      subtitle
-    )
-  ) : null;
-
-  const handlePress = linkTo
-    ? () => {
-        const resolved = resolveLinkTo(linkTo);
-        navigation.navigate(resolved.name as any, resolved.params);
-      }
-    : onPress;
-  const isPressable = !!handlePress;
-
-  const chevron =
-    !card && (showChevron ?? (!trailingItem && (!!linkTo || !!isAction)));
-  const trailingChip = chip && !chipBelow ? chip : null;
-  const trailing =
-    !card && (trailingChip || trailingItem || chevron) ? (
-      <View style={[styles.trailingSlot, disabled && styles.dimmed]}>
-        {trailingChip}
-        {trailingItem}
-        {chevron && <DisclosureIndicator />}
-      </View>
+      ) : (
+        subtitle
+      )
     ) : null;
 
-  // The label screen readers read: the visible text, in order. When a part is
-  // an element (a value, a menu, a custom title) the platform reads the
-  // row's texts itself, so nothing visible goes missing
-  const allPartsAreText =
-    typeof title === 'string' &&
-    (!subtitle || typeof subtitle === 'string') &&
-    !trailingItem &&
-    !children &&
-    (!chip || !!chipLabel);
-  const builtLabel =
-    accessibilityLabel ??
-    (allPartsAreText
-      ? [
-          unread ? t('primitives.unread') : undefined,
-          title,
-          typeof subtitle === 'string' ? subtitle : undefined,
-          chipLabel,
-        ]
-          .filter(Boolean)
-          .join(', ')
-      : undefined);
+    const handlePress = linkTo
+      ? () => {
+          const resolved = resolveLinkTo(linkTo);
+          navigation.navigate(resolved.name as any, resolved.params);
+        }
+      : onPress;
+    const isPressable = !!handlePress;
 
-  const state: AccessibilityState = {
-    ...(disabled ? { disabled: true } : {}),
-    ...(selected !== undefined ? { selected } : {}),
-    ...accessibilityState,
-  };
+    const chevron =
+      !card && (showChevron ?? (!trailingItem && (!!linkTo || !!isAction)));
+    const trailingChip = chip && !chipBelow ? chip : null;
+    const trailing =
+      !card && (trailingChip || trailingItem || chevron) ? (
+        <View style={[styles.trailingSlot, disabled && styles.dimmed]}>
+          {trailingChip}
+          {trailingItem}
+          {chevron && <DisclosureIndicator />}
+        </View>
+      ) : null;
 
-  return (
-    <TouchableHighlight
-      underlayColor={colors.touchableHighlight}
-      onPress={handlePress}
-      style={[selected && { backgroundColor: colors.selectedRow }, style]}
-      disabled={disabled}
-      accessibilityRole={
-        accessibilityRole ?? (isPressable ? 'button' : undefined)
-      }
-      accessibilityLabel={builtLabel}
-      accessibilityState={state}
-      {...rest}
-    >
-      <View
-        style={[styles.container, card && styles.cardContainer, containerStyle]}
+    // The label screen readers read: the visible text, in order. When a part is
+    // an element (a value, a menu, a custom title) the platform reads the
+    // row's texts itself, so nothing visible goes missing
+    const allPartsAreText =
+      typeof title === 'string' &&
+      (!subtitle || typeof subtitle === 'string') &&
+      !trailingItem &&
+      !children &&
+      (!chip || !!chipLabel);
+    const builtLabel =
+      accessibilityLabel ??
+      (allPartsAreText
+        ? [
+            unread ? t('primitives.unread') : undefined,
+            title,
+            typeof subtitle === 'string' ? subtitle : undefined,
+            chipLabel,
+          ]
+            .filter(Boolean)
+            .join(', ')
+        : undefined);
+
+    const state: AccessibilityState = {
+      ...(disabled ? { disabled: true } : {}),
+      ...(selected !== undefined ? { selected } : {}),
+      ...accessibilityState,
+    };
+
+    return (
+      <TouchableHighlight
+        underlayColor={colors.touchableHighlight}
+        onPress={handlePress}
+        style={[selected && { backgroundColor: colors.selectedRow }, style]}
+        disabled={disabled}
+        accessibilityRole={
+          accessibilityRole ?? (isPressable ? 'button' : undefined)
+        }
+        accessibilityLabel={builtLabel}
+        accessibilityState={state}
+        {...rest}
       >
-        {children}
-        {leadingItem && (
-          <View style={[styles.leadingSlot, disabled && styles.dimmed]}>
-            {leadingItem}
-          </View>
-        )}
         <View
           style={[
-            styles.textColumn,
-            card && styles.cardTextColumn,
-            inverted && styles.inverted,
+            styles.container,
+            card && styles.cardContainer,
+            containerStyle,
           ]}
         >
-          {measureTitle && (
-            <Text
-              variant="title"
-              weight={unread ? 'bold' : undefined}
-              style={[styles.title, titleStyle, styles.measure]}
-              onTextLayout={e => {
-                if (e.nativeEvent.lines.length > (titleLines ?? 0)) {
-                  setChipUnder(true);
-                }
-              }}
-              accessible={false}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              {title}
-            </Text>
+          {children}
+          {leadingItem && (
+            <View style={[styles.leadingSlot, disabled && styles.dimmed]}>
+              {leadingItem}
+            </View>
           )}
-          {titleElement}
-          {subtitleElement}
-          {chipBelow && <View style={styles.chipBelow}>{chip}</View>}
+          <View
+            style={[
+              styles.textColumn,
+              card && styles.cardTextColumn,
+              inverted && styles.inverted,
+            ]}
+          >
+            {measureTitle && (
+              <Text
+                variant="title"
+                weight={unread ? 'bold' : undefined}
+                style={[styles.title, titleStyle, styles.measure]}
+                onTextLayout={e => {
+                  if (e.nativeEvent.lines.length > (titleLines ?? 0)) {
+                    setChipUnder(true);
+                  }
+                }}
+                accessible={false}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                {title}
+              </Text>
+            )}
+            {titleElement}
+            {subtitleElement}
+            {chipBelow && <View style={styles.chipBelow}>{chip}</View>}
+          </View>
+          {trailing}
         </View>
-        {trailing}
-      </View>
-    </TouchableHighlight>
-  );
-};
+      </TouchableHighlight>
+    );
+  },
+);
 
 const createStyles = ({ controls, layout, spacing }: Theme) =>
   StyleSheet.create({
