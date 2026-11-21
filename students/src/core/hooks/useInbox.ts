@@ -22,6 +22,19 @@ import { useMarkAsRead } from './useMarkAsRead';
 /** Read calls "Mark all as read" keeps in flight at once */
 const MARK_ALL_CONCURRENCY = 3;
 
+// Shared 1-entry cache so RootNavigator, InboxBell, InboxScreen and
+// MessageScreen never re-run buildInboxItems (and htmlparser2) for the same data
+let lastInboxInputs: {
+  notifications: unknown;
+  messages: unknown;
+  tickets: unknown;
+  courses: unknown;
+} | null = null;
+let lastInboxResult: {
+  items: InboxItem[];
+  counts: ReturnType<typeof unreadCounts>;
+} | null = null;
+
 /**
  * The inbox: push notification records, messages and tickets with unread
  * replies in one list, newest first, with the unread counts the bell and the
@@ -36,38 +49,41 @@ export const useInbox = () => {
   // shows on the inbox screen itself, never as an alert over another screen
   useQuietQueryErrors([notificationsQuery, messagesQuery, ticketsQuery]);
 
+  const notifications = notificationsQuery.data?.data;
+  const messages = messagesQuery.data;
+  const tickets = ticketsQuery.data;
   const courses = coursesQuery.data;
-  const lookup = useMemo(() => buildCourseLookup(courses ?? []), [courses]);
-  // Teacher names the courses list already carries: no request per message
-  const teachers = useMemo(
-    () =>
-      (courses ?? []).flatMap(c =>
-        c.teacherId && c.teacherName
-          ? [{ id: c.teacherId, name: c.teacherName }]
-          : [],
-      ),
-    [courses],
-  );
 
-  const items = useMemo(
-    () =>
-      buildInboxItems({
-        notifications: notificationsQuery.data?.data,
-        messages: messagesQuery.data,
-        tickets: ticketsQuery.data,
-        courses: lookup,
-        teachers,
-        toText: getHtmlTextContent,
-      }),
-    [
-      notificationsQuery.data,
-      messagesQuery.data,
-      ticketsQuery.data,
-      lookup,
+  const { items, counts } = useMemo(() => {
+    if (
+      lastInboxResult &&
+      lastInboxInputs &&
+      lastInboxInputs.notifications === notifications &&
+      lastInboxInputs.messages === messages &&
+      lastInboxInputs.tickets === tickets &&
+      lastInboxInputs.courses === courses
+    ) {
+      return lastInboxResult;
+    }
+    const lookup = buildCourseLookup(courses ?? []);
+    const teachers = (courses ?? []).flatMap(c =>
+      c.teacherId && c.teacherName
+        ? [{ id: c.teacherId, name: c.teacherName }]
+        : [],
+    );
+    const built = buildInboxItems({
+      notifications,
+      messages,
+      tickets,
+      courses: lookup,
       teachers,
-    ],
-  );
-  const counts = useMemo(() => unreadCounts(items), [items]);
+      toText: getHtmlTextContent,
+    });
+    const computed = { items: built, counts: unreadCounts(built) };
+    lastInboxInputs = { notifications, messages, tickets, courses };
+    lastInboxResult = computed;
+    return computed;
+  }, [notifications, messages, tickets, courses]);
 
   return {
     items,

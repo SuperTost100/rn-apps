@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
@@ -12,7 +12,10 @@ import {
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
-import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
+import {
+  MaterialTopTabBarProps,
+  createMaterialTopTabNavigator,
+} from '@react-navigation/material-top-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { useNotifications } from '../../../core/hooks/useNotifications';
@@ -56,6 +59,10 @@ type CourseTab = Extract<
 const lastTabByCourse = new Map<number, CourseTab>();
 
 const TopTabs = createMaterialTopTabNavigator<CourseTabsParamList>();
+const TOP_TAB_SCREEN_OPTIONS = { lazy: true } as const;
+const renderTopTabBar = (props: MaterialTopTabBarProps) => (
+  <TopTabBar {...props} />
+);
 
 export const CourseNavigator = ({ route, navigation }: Props) => {
   const { t } = useTranslation();
@@ -189,18 +196,25 @@ export const CourseNavigator = ({ route, navigation }: Props) => {
     title,
     paramUniqueShortcode,
   ]);
+  const screenListeners = useMemo(
+    () =>
+      ({ route: tab }: { route: { name: string } }) => ({
+        focus: () => lastTabByCourse.set(id, tab.name as CourseTab),
+      }),
+    [id],
+  );
+
   return (
     <CourseContext.Provider value={id}>
       <CourseHeaderContext.Provider value={setHeaderOverride}>
         <TopTabs.Navigator
-          tabBar={props => <TopTabBar {...props} />}
+          tabBar={renderTopTabBar}
+          screenOptions={TOP_TAB_SCREEN_OPTIONS}
           initialRouteName={lastTabByCourse.get(id) ?? 'CourseInfoScreen'}
           // Back leaves the course from any tab, instead of stopping on Info
           // first, which would also reset the tab the course reopens on
           backBehavior="none"
-          screenListeners={({ route: tab }) => ({
-            focus: () => lastTabByCourse.set(id, tab.name as CourseTab),
-          })}
+          screenListeners={screenListeners}
         >
           <TopTabs.Screen
             name="CourseInfoScreen"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FlatList,
@@ -86,125 +86,130 @@ type CarouselProps = {
   snapInterval: number;
 };
 
-const SlideItem = ({
-  item,
-  index,
-  scrollX,
-  isLast,
-  scrollTo,
-  onShowQr,
-  cardLength,
-  spacing,
-  snapInterval,
-}: CarouselProps) => {
-  const styles = useStylesheet(createStyles);
-  const { t } = useTranslation();
+const SlideItem = memo(
+  ({
+    item,
+    index,
+    scrollX,
+    isLast,
+    scrollTo,
+    onShowQr,
+    cardLength,
+    spacing,
+    snapInterval,
+  }: CarouselProps) => {
+    const styles = useStylesheet(createStyles);
+    const { t } = useTranslation();
 
-  const navigation =
-    useNavigation<NativeStackNavigationProp<UserStackParamList>>();
+    const navigation =
+      useNavigation<NativeStackNavigationProp<UserStackParamList>>();
 
-  const rnAnimatedStyle = useAnimatedStyle(() => {
-    return {
-      transform: [
-        {
-          translateX: interpolate(
-            scrollX.value,
-            [
-              (index - 1) * snapInterval,
-              index * snapInterval,
-              (index + 1) * snapInterval,
-            ],
-            [-cardLength * 0.1, 0, cardLength * 0.1],
-            Extrapolation.CLAMP,
-          ),
-        },
-        {
-          scale: interpolate(
-            scrollX.value,
-            [
-              (index - 1) * snapInterval,
-              index * snapInterval,
-              (index + 1) * snapInterval,
-            ],
-            [0.8, 1, 0.8],
-            Extrapolation.CLAMP,
-          ),
-        },
-      ],
-    };
-  });
+    const rnAnimatedStyle = useAnimatedStyle(() => {
+      return {
+        transform: [
+          {
+            translateX: interpolate(
+              scrollX.value,
+              [
+                (index - 1) * snapInterval,
+                index * snapInterval,
+                (index + 1) * snapInterval,
+              ],
+              [-cardLength * 0.1, 0, cardLength * 0.1],
+              Extrapolation.CLAMP,
+            ),
+          },
+          {
+            scale: interpolate(
+              scrollX.value,
+              [
+                (index - 1) * snapInterval,
+                index * snapInterval,
+                (index + 1) * snapInterval,
+              ],
+              [0.8, 1, 0.8],
+              Extrapolation.CLAMP,
+            ),
+          },
+        ],
+      };
+    });
 
-  const { colors, palettes } = useTheme();
+    const { colors, palettes } = useTheme();
 
-  return (
-    <Animated.View
-      style={[
-        {
-          width: cardLength,
-          marginRight: isLast ? 0 : spacing,
-          overflow: 'hidden',
-          justifyContent: 'center',
-        },
-        rnAnimatedStyle,
-      ]}
-    >
-      {!item.card.isESC ? (
-        <SmartCard
-          width={cardLength}
-          firstName={item.name}
-          lastName={item.lastname}
-          username={item.username}
-          degreeName={item.degreeName}
-          status={item.status}
-          picture={item.picture}
-          onShowQr={onShowQr}
-        />
-      ) : (
-        <View>
-          <EscCard
+    return (
+      <Animated.View
+        style={[
+          {
+            width: cardLength,
+            marginRight: isLast ? 0 : spacing,
+            overflow: 'hidden',
+            justifyContent: 'center',
+          },
+          rnAnimatedStyle,
+        ]}
+      >
+        {!item.card.isESC ? (
+          <SmartCard
             width={cardLength}
-            height={cardLength * (207 / 328)}
-            cognome={item.lastname.toUpperCase()}
-            nome={item.name.toUpperCase()}
-            matricola={item.username.replace(/^[sS]/, '')}
-            qr={item.card.ESC.details?.qrCode ?? ''}
-            cardStatus={
-              item.card.ESC.canBeRequested && !item.card.ESC.details
-                ? 'Requestable'
-                : (item.card.ESC.details?.status ?? 'active')
-            }
-            expiresDate={
-              item.card.ESC.details?.expiresAt
-                ? DateTime.fromISO(item.card.ESC.details?.expiresAt).toFormat(
-                    'dd/MM/yyyy',
-                  )
-                : '--/--/--'
-            }
-            inactiveStatusReason={item.card.ESC.details?.inactiveStatusReason}
-            scrollTo={scrollTo}
+            firstName={item.name}
+            lastName={item.lastname}
+            username={item.username}
+            degreeName={item.degreeName}
+            status={item.status}
+            picture={item.picture}
+            onShowQr={onShowQr}
           />
-          {item.card.ESC.canBeRequested && !item.card.ESC.details && (
-            <CtaButtonContainer absolute={true} style={styles.buttonContainer}>
-              <CtaButton
-                absolute={false}
-                title={t('profile.cards.requestCard')}
-                action={() => navigation.navigate('RequestESC')}
-                textStyle={{ color: colors.black, fontWeight: '600' }}
-                style={styles.button}
-                underlayColor={palettes.gray[200]}
-                containerStyle={{
-                  paddingHorizontal: isTabletHelper()
-                    ? cardLength / 3
-                    : cardLength / 6,
-                }}
-              />
-            </CtaButtonContainer>
-          )}
-        </View>
-      )}
-    </Animated.View>
-  );
-};
+        ) : (
+          <View>
+            <EscCard
+              width={cardLength}
+              height={cardLength * (207 / 328)}
+              cognome={item.lastname.toUpperCase()}
+              nome={item.name.toUpperCase()}
+              matricola={item.username.replace(/^[sS]/, '')}
+              qr={item.card.ESC.details?.qrCode ?? ''}
+              cardStatus={
+                item.card.ESC.canBeRequested && !item.card.ESC.details
+                  ? 'Requestable'
+                  : (item.card.ESC.details?.status ?? 'active')
+              }
+              expiresDate={
+                item.card.ESC.details?.expiresAt
+                  ? DateTime.fromISO(item.card.ESC.details?.expiresAt).toFormat(
+                      'dd/MM/yyyy',
+                    )
+                  : '--/--/--'
+              }
+              inactiveStatusReason={item.card.ESC.details?.inactiveStatusReason}
+              scrollTo={scrollTo}
+            />
+            {item.card.ESC.canBeRequested && !item.card.ESC.details && (
+              <CtaButtonContainer
+                absolute={true}
+                style={styles.buttonContainer}
+              >
+                <CtaButton
+                  absolute={false}
+                  title={t('profile.cards.requestCard')}
+                  action={() => navigation.navigate('RequestESC')}
+                  textStyle={{ color: colors.black, fontWeight: '600' }}
+                  style={styles.button}
+                  underlayColor={palettes.gray[200]}
+                  containerStyle={{
+                    paddingHorizontal: isTabletHelper()
+                      ? cardLength / 3
+                      : cardLength / 6,
+                  }}
+                />
+              </CtaButtonContainer>
+            )}
+          </View>
+        )}
+      </Animated.View>
+    );
+  },
+);
 
 export const CardSwiper = ({
   firstName,
@@ -221,6 +226,7 @@ export const CardSwiper = ({
   const styles = useStylesheet(createStyles);
   const scrollX = useSharedValue(0);
   const snapIntervalSV = useSharedValue(0);
+  const lastIndexSV = useSharedValue(0);
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(0);
   const [isFirstRequest, setIsFirstRequest] = useState<boolean>(
     firstRequest ?? false,
@@ -241,14 +247,19 @@ export const CardSwiper = ({
     };
   }, [srcWidth]);
 
-  snapIntervalSV.value = snapInterval;
+  useEffect(() => {
+    snapIntervalSV.value = snapInterval;
+  }, [snapInterval, snapIntervalSV]);
 
   const onScrollHandler = useAnimatedScrollHandler({
     onScroll: e => {
       scrollX.value = e.contentOffset.x;
       const interval = snapIntervalSV.value || 1;
-      const nextIndex = Math.round(e.contentOffset.x / interval);
-      runOnJS(setCurrentPageIndex)(nextIndex);
+      const nextIndex = Math.max(0, Math.round(e.contentOffset.x / interval));
+      if (nextIndex !== lastIndexSV.value) {
+        lastIndexSV.value = nextIndex;
+        runOnJS(setCurrentPageIndex)(nextIndex);
+      }
     },
   });
 
@@ -257,19 +268,22 @@ export const CardSwiper = ({
   const cardName = (item?: Item) =>
     item?.isESC ? t('profile.cards.esc') : t('profile.cards.smartCard');
 
-  const items: Item[] = [
-    ...(hasSmartCard ? [{ isESC: false } as SmartCardItem] : []),
-    ...(europeanStudentCard &&
-    (europeanStudentCard.canBeRequested || europeanStudentCard.details)
-      ? [
-          {
-            isESC: true,
-            ESC: { ...europeanStudentCard },
-            firstRender: isFirstRequest,
-          } as EscItem,
-        ]
-      : []),
-  ];
+  const items: Item[] = useMemo(
+    () => [
+      ...(hasSmartCard ? [{ isESC: false } as SmartCardItem] : []),
+      ...(europeanStudentCard &&
+      (europeanStudentCard.canBeRequested || europeanStudentCard.details)
+        ? [
+            {
+              isESC: true,
+              ESC: { ...europeanStudentCard },
+              firstRender: isFirstRequest,
+            } as EscItem,
+          ]
+        : []),
+    ],
+    [hasSmartCard, europeanStudentCard, isFirstRequest],
+  );
 
   const scrollToItem = useCallback(
     (index: number) => {
@@ -317,33 +331,58 @@ export const CardSwiper = ({
     scrollX.value = index * snapInterval;
   }, [snapInterval, scrollX]);
 
+  const keyExtractor = useCallback(
+    (item: Item) => (item.isESC ? 'esc' : 'smart-card'),
+    [],
+  );
+
+  const renderItem = useCallback(
+    ({ item, index }: { item: Item; index: number }) => (
+      <SlideItem
+        item={{
+          name: firstName,
+          lastname: lastName,
+          username,
+          degreeName,
+          status,
+          picture,
+          card: item,
+        }}
+        index={index}
+        scrollX={scrollX}
+        isLast={index === items.length - 1}
+        scrollTo={scrollTo}
+        onShowQr={onShowQr}
+        cardLength={cardLength}
+        spacing={spacing}
+        snapInterval={snapInterval}
+      />
+    ),
+    [
+      firstName,
+      lastName,
+      username,
+      degreeName,
+      status,
+      picture,
+      scrollX,
+      items.length,
+      scrollTo,
+      onShowQr,
+      cardLength,
+      spacing,
+      snapInterval,
+    ],
+  );
+
   return (
     <View style={styles.container}>
       <View style={{ width: '100%' }}>
         <Animated.FlatList
           ref={flatListRef}
           data={items}
-          renderItem={({ item, index }) => (
-            <SlideItem
-              item={{
-                name: firstName,
-                username,
-                lastname: lastName,
-                degreeName,
-                status,
-                picture,
-                card: item,
-              }}
-              index={index}
-              scrollX={scrollX}
-              isLast={index === items.length - 1}
-              scrollTo={scrollTo}
-              onShowQr={onShowQr}
-              cardLength={cardLength}
-              spacing={spacing}
-              snapInterval={snapInterval}
-            />
-          )}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
           horizontal
           showsHorizontalScrollIndicator={false}
           snapToInterval={snapInterval}

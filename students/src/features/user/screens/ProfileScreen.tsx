@@ -155,7 +155,7 @@ export const ProfileScreen = ({ navigation, route }: Props) => {
   const esc = escQuery.data;
   const smartCardQuery = useGetSmartCard();
   const smartCardUrl = smartCardQuery.data?.url;
-  const pictureQuery = useGetProfilePicture(profile?.username);
+  const pictureQuery = useGetProfilePicture(profile?.username ?? username);
   // The student card falls back to the plain details without these
   useQuietQueryErrors([escQuery, smartCardQuery, pictureQuery]);
   const mfaChallengeQuery = useMfaChallengeHandler();
@@ -221,8 +221,10 @@ export const ProfileScreen = ({ navigation, route }: Props) => {
       <SafeAreaView>
         <View style={styles.cards}>
           {!profile ||
-          smartCardQuery.isLoading ||
-          escQuery.isLoading ? null : smartCardUrl ||
+          (!smartCardUrl &&
+            !(esc && (esc.canBeRequested || esc.details)) &&
+            (smartCardQuery.isLoading ||
+              escQuery.isLoading)) ? null : smartCardUrl ||
             (esc && (esc.canBeRequested || esc.details)) ? (
             <CardSwiper
               firstName={profile.firstName}

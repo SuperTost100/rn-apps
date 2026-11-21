@@ -34,15 +34,10 @@ import {
 } from '@polito/lib/ui';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useQueryClient } from '@tanstack/react-query';
 
 import { useNotifications } from '../../../core/hooks/useNotifications';
 import { useOnLeaveScreen } from '../../../core/hooks/useOnLeaveScreen';
-import {
-  CourseSectionEnum,
-  getCourseKey,
-  useGetCourseFiles,
-} from '../../../core/queries/courseHooks';
+import { useGetCourseFiles } from '../../../core/queries/courseHooks';
 import { AppPreferences } from '../../../core/types/preferences';
 import { stripIdInParentheses } from '../../../utils/files';
 import { CourseFileRow } from '../components/CourseFileRow';
@@ -94,7 +89,6 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
     'folderId' in route.params ? route.params.folderId : undefined;
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
-  const queryClient = useQueryClient();
   const isOnline = useIsOnline();
   const setCourseHeader = useSetCourseHeader();
   const isFocused = useIsFocused();
@@ -149,15 +143,6 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
     () =>
       !folderId && view === 'folders' ? latestFiles(tree, LATEST_COUNT) : [],
     [folderId, view, tree],
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      if (folderId) return;
-      queryClient.invalidateQueries({
-        queryKey: getCourseKey(courseId, CourseSectionEnum.Files),
-      });
-    }, [folderId, courseId, queryClient]),
   );
 
   useOnLeaveScreen(() => {
@@ -294,41 +279,67 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
     [navigation, courseId],
   );
 
-  const folderUnread = (folder: FolderEntry) =>
-    filesIn(folder.files ?? []).some(
-      f =>
-        !!getUnreadsCount([
-          'teaching',
-          'courses',
-          `${courseId}`,
-          'files',
-          f.id,
-        ]),
-    );
+  const folderMetaById = useMemo(() => {
+    const map = new Map<
+      string,
+      { stats: ReturnType<typeof folderStats>; unread: boolean }
+    >();
+    for (const entry of sorted) {
+      if (!isFolder(entry)) continue;
+      const stats = folderStats(entry, isDownloaded);
+      const unread = filesIn(entry.files ?? []).some(
+        f =>
+          !!getUnreadsCount([
+            'teaching',
+            'courses',
+            `${courseId}`,
+            'files',
+            f.id,
+          ]),
+      );
+      map.set(entry.id, { stats, unread });
+    }
+    return map;
+  }, [sorted, isDownloaded, getUnreadsCount, courseId]);
 
-  const renderEntry = (entry: FileEntry, showFolder: boolean) =>
-    isFolder(entry) ? (
-      <CourseFolderRow
-        key={entry.id}
-        folder={entry}
-        stats={folderStats(entry, isDownloaded)}
-        unread={folderUnread(entry)}
-        onOpen={openFolder}
-        selected={selection?.has(entry.id)}
-        onToggle={isSelecting ? toggle : undefined}
-        onLongPress={startSelection}
-      />
-    ) : (
-      <CourseFileRow
-        key={entry.id}
-        courseId={courseId}
-        file={entry}
-        showFolder={showFolder}
-        selected={selection?.has(entry.id)}
-        onToggle={isSelecting ? toggle : undefined}
-        onLongPress={startSelection}
-      />
-    );
+  const renderEntry = useCallback(
+    (entry: FileEntry, showFolder: boolean) =>
+      isFolder(entry) ? (
+        <CourseFolderRow
+          key={entry.id}
+          folder={entry}
+          stats={
+            folderMetaById.get(entry.id)?.stats ??
+            folderStats(entry, isDownloaded)
+          }
+          unread={folderMetaById.get(entry.id)?.unread ?? false}
+          onOpen={openFolder}
+          selected={selection?.has(entry.id)}
+          onToggle={isSelecting ? toggle : undefined}
+          onLongPress={startSelection}
+        />
+      ) : (
+        <CourseFileRow
+          key={entry.id}
+          courseId={courseId}
+          file={entry}
+          showFolder={showFolder}
+          selected={selection?.has(entry.id)}
+          onToggle={isSelecting ? toggle : undefined}
+          onLongPress={startSelection}
+        />
+      ),
+    [
+      folderMetaById,
+      isDownloaded,
+      openFolder,
+      selection,
+      isSelecting,
+      toggle,
+      startSelection,
+      courseId,
+    ],
+  );
 
   const listCard = (list: FileEntry[], showFolder: boolean) => (
     <Card>
@@ -507,10 +518,19 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
       rowsShowFolder = view === 'all';
     }
   }
-  const renderRow: ListRenderItem<FileEntry> = ({ item, index }) => (
-    <CardRow index={index} count={rows.length}>
-      {renderEntry(item, rowsShowFolder)}
-    </CardRow>
+  const rowsCount = rows.length;
+  const renderRow: ListRenderItem<FileEntry> = useCallback(
+    ({ item, index }) => (
+      <CardRow index={index} count={rowsCount}>
+        {renderEntry(item, rowsShowFolder)}
+      </CardRow>
+    ),
+    [rowsCount, renderEntry, rowsShowFolder],
+  );
+  const keyExtractor = useCallback((item: FileEntry) => String(item.id), []);
+  const extraData = useMemo(
+    () => ({ selection, isSelecting, rowsShowFolder }),
+    [selection, isSelecting, rowsShowFolder],
   );
 
   const header = (
@@ -576,9 +596,9 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
     <View style={styles.screen}>
       <FlatList
         data={rows}
-        keyExtractor={item => String(item.id)}
+        keyExtractor={keyExtractor}
         renderItem={renderRow}
-        extraData={[selection, isSelecting, rowsShowFolder]}
+        extraData={extraData}
         ListHeaderComponent={header}
         ListFooterComponent={
           <>

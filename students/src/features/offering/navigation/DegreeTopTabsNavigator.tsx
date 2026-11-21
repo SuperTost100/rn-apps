@@ -13,7 +13,10 @@ import {
   useTextScale,
   useTheme,
 } from '@polito/lib/ui';
-import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
+import {
+  MaterialTopTabBarProps,
+  createMaterialTopTabNavigator,
+} from '@react-navigation/material-top-tabs';
 import { ParamListBase } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -33,6 +36,10 @@ interface DegreeTabsParamList extends ParamListBase {
   DegreeTracksScreen: undefined;
 }
 const TopTabs = createMaterialTopTabNavigator<DegreeTabsParamList>();
+const TOP_TAB_SCREEN_OPTIONS = { lazy: true } as const;
+const renderTopTabBar = (props: MaterialTopTabBarProps) => (
+  <TopTabBar {...props} />
+);
 export const DegreeTopTabsNavigator = ({ route, navigation }: Props) => {
   const { colors, spacing } = useTheme();
   const { t } = useTranslation();
@@ -54,8 +61,10 @@ export const DegreeTopTabsNavigator = ({ route, navigation }: Props) => {
     return degreeQuery.data.editions;
   }, [degreeQuery.data?.editions, isOffline]);
 
+  const degreeData = degreeQuery.data;
+
   useEffect(() => {
-    if (!degreeQuery.data || !displayYear) return;
+    if (!degreeData || !displayYear) return;
     const degreeYear = Number(displayYear);
     const previousDegreeYear = degreeYear - 1;
     const accessibilityLabel = [
@@ -65,7 +74,7 @@ export const DegreeTopTabsNavigator = ({ route, navigation }: Props) => {
     ].join(' ');
     navigation.setOptions({
       // The degree's name is the page title, so the tabs do not repeat it
-      headerTitle: degreeQuery.data.name || degreeQuery.data.id,
+      headerTitle: degreeData.name || degreeData.id,
       headerRight: () => (
         <View
           accessibilityLabel={accessibilityLabel}
@@ -104,7 +113,7 @@ export const DegreeTopTabsNavigator = ({ route, navigation }: Props) => {
   }, [
     navigation,
     spacing,
-    degreeQuery,
+    degreeData,
     displayYear,
     t,
     colors.link,
@@ -112,9 +121,17 @@ export const DegreeTopTabsNavigator = ({ route, navigation }: Props) => {
     isLarge,
   ]);
 
+  const degreeContextValue = useMemo(
+    () => ({ degreeId, year: displayYear }),
+    [degreeId, displayYear],
+  );
+
   return (
-    <DegreeContext.Provider value={{ degreeId, year: displayYear }}>
-      <TopTabs.Navigator tabBar={props => <TopTabBar {...props} />}>
+    <DegreeContext.Provider value={degreeContextValue}>
+      <TopTabs.Navigator
+        tabBar={renderTopTabBar}
+        screenOptions={TOP_TAB_SCREEN_OPTIONS}
+      >
         <TopTabs.Screen
           name="DegreeInfoScreen"
           component={DegreeInfoScreen}

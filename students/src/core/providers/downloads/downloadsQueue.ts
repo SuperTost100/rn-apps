@@ -111,8 +111,17 @@ export const reducer = (state: State, action: Action): State => {
         keyof typeof action.updates
       >;
       // Rows report their status on every mount; keeping the same state
-      // object when nothing changed avoids re-rendering every consumer.
-      if (current && updateKeys.every(k => current[k] === action.updates[k])) {
+      // object when nothing changed (including absent entries reporting
+      // isDownloaded: false) avoids O(N^2) re-renders across every file row.
+      if (
+        (!current &&
+          updateKeys.every(
+            k =>
+              action.updates[k] === undefined ||
+              (k === 'isDownloaded' && action.updates[k] === false),
+          )) ||
+        (current && updateKeys.every(k => current[k] === action.updates[k]))
+      ) {
         return state;
       }
       const wasDownloaded = state.downloads[action.key]?.isDownloaded === true;

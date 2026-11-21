@@ -17,6 +17,7 @@ interface TranscriptTabs extends ParamListBase {
 }
 
 const TopTabs = createMaterialTopTabNavigator<TranscriptTabs>();
+const TOP_TAB_SCREEN_OPTIONS = { lazy: true } as const;
 
 export const TranscriptTopTabsNavigator = () => {
   const { t } = useTranslation();
@@ -27,7 +28,7 @@ export const TranscriptTopTabsNavigator = () => {
   );
 
   return (
-    <TopTabs.Navigator tabBar={tabBar}>
+    <TopTabs.Navigator tabBar={tabBar} screenOptions={TOP_TAB_SCREEN_OPTIONS}>
       <TopTabs.Screen
         name="TranscriptGrades"
         component={GradesScreen}

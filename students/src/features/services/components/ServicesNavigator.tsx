@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 
@@ -111,21 +112,33 @@ export type ServiceStackParamList = OfferingStackParamList & {
 
 const Stack = createNativeStackNavigator<ServiceStackParamList>();
 
+const ContactsScreen = () => (
+  <LibContactsScreen
+    usefulContacts={studentsUsefulContactsList}
+    showPreferredContacts={false}
+  />
+);
+
+const ServicesPlacesScreen = () => {
+  const inner = useInnerTitleOptions();
+  const headerOptions = useMemo(() => ({ inner }), [inner]);
+  return (
+    <PlacesNavigator
+      unreadMessagesModal={UnreadMessagesModal}
+      headerOptions={headerOptions}
+    />
+  );
+};
+
 export const ServicesNavigator = () => {
   const { t } = useTranslation();
   const rootOptions = useTabRootHeaderOptions();
-  const placesHeaderOptions = { inner: useInnerTitleOptions() };
-  const ContactsScreen = () => (
-    <LibContactsScreen
-      usefulContacts={studentsUsefulContactsList}
-      showPreferredContacts={false}
-    />
-  );
+  const screenOptions = useInnerHeaderOptions();
 
   return (
     <Stack.Navigator
       screenLayout={offlineScreenLayout}
-      screenOptions={useInnerHeaderOptions()}
+      screenOptions={screenOptions}
     >
       <Stack.Screen
         name="Services"
@@ -340,18 +353,12 @@ export const ServicesNavigator = () => {
       />
       <Stack.Screen
         name="PlacesAgendaStack"
+        component={ServicesPlacesScreen}
         options={{
           title: t('placeScreen.title'),
           headerShown: false,
         }}
-      >
-        {() => (
-          <PlacesNavigator
-            unreadMessagesModal={UnreadMessagesModal}
-            headerOptions={placesHeaderOptions}
-          />
-        )}
-      </Stack.Screen>
+      />
       {SharedScreens()}
     </Stack.Navigator>
   );

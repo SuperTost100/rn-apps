@@ -2,10 +2,6 @@ import { initReactI18next } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { APP_VERSION, BUILD_NO } from '@env';
-import { library } from '@fortawesome/fontawesome-svg-core';
-import { fab } from '@fortawesome/free-brands-svg-icons';
-import { far } from '@fortawesome/free-regular-svg-icons';
-import { fas } from '@fortawesome/free-solid-svg-icons';
 import { AuthApi } from '@polito/auth-api-client';
 import {
   ApiProvider,
@@ -23,7 +19,6 @@ import {
   mfaScreenTranslations,
 } from '@polito/lib/features/auth';
 import { FeedbackProvider, SplashProvider, UiProvider } from '@polito/lib/ui';
-import Mapbox from '@rnmapbox/maps';
 
 import i18n from 'i18next';
 
@@ -42,9 +37,6 @@ import {
 import { getFcmToken } from './core/utils/firebase';
 
 extendSuperJSON();
-library.add(fas, far, fab);
-
-Mapbox.setAccessToken(process.env.MAPBOX_TOKEN! || 'no_token');
 
 i18n.use(initReactI18next).init({
   compatibilityJSON: 'v3',
@@ -76,14 +68,12 @@ if (!isTestBuild) {
   });
 }
 
-extendSuperJSON();
-
-Mapbox.setAccessToken(process.env.MAPBOX_TOKEN || 'no_token');
-
 const appConfig = {
   id: 'students',
   keychainService: 'it.polito.students-app',
 } satisfies PolitoAppConfig;
+
+const linking = createPolitoLinking<RootParamList>(appConfig);
 
 const createAuthClient = () => new AuthApi();
 const getPushToken = () => getFcmToken();
@@ -105,9 +95,7 @@ const App = () => {
           extraObjectKeys={appObjectPreferenceKeys}
           initialPreferences={initialAppPreferences}
         >
-          <UiProvider<RootParamList>
-            linking={createPolitoLinking<RootParamList>(appConfig)}
-          >
+          <UiProvider<RootParamList> linking={linking}>
             <FeedbackProvider>
               <ApiProvider<AppPreferences>
                 config={appConfig}

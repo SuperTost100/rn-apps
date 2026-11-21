@@ -8,16 +8,16 @@ export const storeCoursePreferencesByShortcode = async (
 ) => {
   const { courses: coursesPreferences, updatePreference } = preferences;
 
-  const courses = await new CoursesApi()
-    .getCourses()
-    .then(pluckData)
-    .catch(() => []);
-
   const preferencesEntries = Object.entries(coursesPreferences);
 
   if (preferencesEntries.length === 0) {
     return;
   }
+
+  const courses = await new CoursesApi()
+    .getCourses()
+    .then(pluckData)
+    .catch(() => []);
 
   const newPreferences: CoursesPreferences = {};
   preferencesEntries.forEach(([courseId, coursePrefs]) => {

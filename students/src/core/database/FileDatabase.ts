@@ -16,16 +16,9 @@ export interface FileRecord {
 let dbQueue: Promise<any> = Promise.resolve();
 
 function queueDb<T>(fn: () => Promise<T>): Promise<T> {
-  return (dbQueue = dbQueue
-    .then(async () => {
-      const result = await fn();
-      await new Promise(res => setTimeout(res, 0));
-      return result;
-    })
-    .catch(async error => {
-      await new Promise(res => setTimeout(res, 0));
-      throw error;
-    }));
+  const next = dbQueue.then(fn, fn);
+  dbQueue = next.catch(() => {});
+  return next;
 }
 
 class FileDatabase {
@@ -39,6 +32,8 @@ class FileDatabase {
   private async initializeDatabase(): Promise<void> {
     this.db = await openDatabaseAsync('files.db');
     await this.db.execAsync(`
+      PRAGMA journal_mode = WAL;
+      PRAGMA synchronous = NORMAL;
       CREATE TABLE IF NOT EXISTS files (
         id VARCHAR(64) PRIMARY KEY NOT NULL,
         ctx VARCHAR(64) NOT NULL,

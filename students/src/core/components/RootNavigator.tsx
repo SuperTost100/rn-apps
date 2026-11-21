@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   useApiContext,
-  usePreferencesContext,
   useQuietQueryErrors,
+  useUpdatePreference,
 } from '@polito/lib/core';
 import {
   PlacesNavigator,
@@ -141,42 +141,141 @@ const tabBarStyles = StyleSheet.create({
   narrowBadge: { left: 28 },
 });
 
-export const RootNavigator = ({
+const TabBarBackground = () => {
+  const styles = useStylesheet(createStyles);
+  return <View style={styles.tabBarBackground} />;
+};
+
+const PlacesTabScreen = () => {
+  const root = useTabRootHeaderOptions();
+  const inner = useInnerTitleOptions();
+  const headerOptions = useMemo(() => ({ root, inner }), [root, inner]);
+  return (
+    <PlacesNavigator
+      unreadMessagesModal={UnreadMessagesModal}
+      headerOptions={headerOptions}
+    />
+  );
+};
+
+const TeachingTabIcon = ({
+  focused,
+  color,
+}: {
+  focused: boolean;
+  color: string;
+}) => {
+  const inbox = useInbox();
+  return (
+    <TabIcon
+      name="book"
+      focused={focused}
+      color={color}
+      unread={inbox.counts.all || undefined}
+    />
+  );
+};
+
+const ServicesTabIcon = ({
+  focused,
+  color,
+}: {
+  focused: boolean;
+  color: string;
+}) => {
+  const { getUnreadsCount } = useNotifications();
+  return (
+    <TabIcon
+      name="grid"
+      focused={focused}
+      color={color}
+      unread={getUnreadsCount(['services', 'tickets'])}
+    />
+  );
+};
+
+const renderAgendaIcon = ({
+  focused,
+  color,
+}: {
+  focused: boolean;
+  color: string;
+}) => <TabIcon name="calendar" focused={focused} color={color} />;
+
+const renderPlacesIcon = ({
+  focused,
+  color,
+}: {
+  focused: boolean;
+  color: string;
+}) => <TabIcon name="compass" focused={focused} color={color} />;
+
+const renderProfileIcon = ({
+  focused,
+  color,
+}: {
+  focused: boolean;
+  color: string;
+}) => <TabIcon name="user" focused={focused} color={color} />;
+
+const renderTeachingIcon = ({
+  focused,
+  color,
+}: {
+  focused: boolean;
+  color: string;
+}) => <TeachingTabIcon focused={focused} color={color} />;
+
+const renderServicesIcon = ({
+  focused,
+  color,
+}: {
+  focused: boolean;
+  color: string;
+}) => <ServicesTabIcon focused={focused} color={color} />;
+
+const INSTANT_ANIMATION = {
+  animation: 'timing' as const,
+  config: { duration: 0 },
+};
+
+const TAB_BAR_VISIBILITY_ANIMATION_CONFIG = {
+  show: INSTANT_ANIMATION,
+  hide: INSTANT_ANIMATION,
+};
+
+/**
+ * Background root effects and onboarding modal, isolated from RootNavigator so
+ * download progress, student/site fetches, and modal state never re-render the
+ * 5 bottom tabs.
+ */
+const RootEffects = ({
   versionModalIsOpen,
 }: {
   versionModalIsOpen?: boolean;
 }) => {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const { bottom } = useSafeAreaInsets();
-  const styles = useStylesheet(createStyles);
   const { username } = useApiContext();
   const { syncLocalFilesToDb } = useDownloadsContext();
   const { data: student } = useGetStudent();
-  const { updatePreference } = usePreferencesContext<AppPreferences>();
-  const { isLarge } = useTextScale();
-  const { getUnreadsCount } = useNotifications();
+  const updatePreference = useUpdatePreference<AppPreferences>();
   const hasSyncedFiles = useRef(false);
   const campus = useGetCurrentCampus();
   const sitesQuery = useGetSites();
   const { data: sites } = sitesQuery;
   const { isOnboardingVisible, closeOnboarding } =
     useModalManager(versionModalIsOpen);
-  const inbox = useInbox();
-  // The tab badges and the campus list load in the background
-  useQuietQueryErrors([
-    inbox.notificationsQuery,
-    inbox.messagesQuery,
-    inbox.ticketsQuery,
-    sitesQuery,
-  ]);
+  useQuietQueryErrors(sitesQuery);
 
   useInitFirebaseMessaging();
 
   useEffect(() => {
     if (username && !hasSyncedFiles.current) {
       hasSyncedFiles.current = true;
-      syncLocalFilesToDb().catch(() => {});
+      // Defer disk scan slightly so cold-start rendering finishes first
+      const timer = setTimeout(() => {
+        syncLocalFilesToDb().catch(() => {});
+      }, 1500);
+      return () => clearTimeout(timer);
     }
   }, [username, syncLocalFilesToDb]);
 
@@ -186,10 +285,21 @@ export const RootNavigator = ({
     }
   }, [campus, sites?.data, student, updatePreference]);
 
-  const instantAnimation = {
-    animation: 'timing' as const,
-    config: { duration: 0 },
-  };
+  return (
+    <OnboardingModal visible={isOnboardingVisible} onClose={closeOnboarding} />
+  );
+};
+
+export const RootNavigator = ({
+  versionModalIsOpen,
+}: {
+  versionModalIsOpen?: boolean;
+}) => {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { bottom } = useSafeAreaInsets();
+  const styles = useStylesheet(createStyles);
+  const { isLarge } = useTextScale();
 
   const tabBarHeightStyle = useMemo(
     () => ({
@@ -205,31 +315,6 @@ export const RootNavigator = ({
     [bottom, isLarge],
   );
 
-  const placesHeaderOptions = {
-    root: useTabRootHeaderOptions(),
-    inner: useInnerTitleOptions(),
-  };
-
-  // Badges count unread items only, which reading them clears. Teaching
-  // shows the inbox's unread total, the same number as the bell
-  const unread = {
-    teaching: inbox.counts.all || undefined,
-    services: getUnreadsCount(['services', 'tickets']),
-  };
-  const tabOptions = (
-    title: string,
-    icon: OutlineIconName,
-    count?: number,
-  ) => ({
-    title,
-    tabBarAccessibilityLabel: count
-      ? `${title}, ${t('navigation.unreadCount', { count })}`
-      : title,
-    tabBarIcon: ({ focused, color }: { focused: boolean; color: string }) => (
-      <TabIcon name={icon} focused={focused} color={color} unread={count} />
-    ),
-  });
-
   const appTabBarStyle = useMemo(
     () => [styles.tabBarStyle, tabBarHeightStyle],
     [styles.tabBarStyle, tabBarHeightStyle],
@@ -237,66 +322,96 @@ export const RootNavigator = ({
   // Screens that hide the bar and show it again restore this style
   useEffect(() => setAppTabBarStyle(appTabBarStyle), [appTabBarStyle]);
 
+  const screenOptions = useMemo(
+    () => ({
+      tabBarLabel: TabLabel,
+      tabBarLabelPosition: 'below-icon' as const,
+      headerShown: false,
+      tabBarHideOnKeyboard: true,
+      tabBarVisibilityAnimationConfig: TAB_BAR_VISIBILITY_ANIMATION_CONFIG,
+      tabBarStyle: appTabBarStyle,
+      tabBarBackground: TabBarBackground,
+      tabBarItemStyle: styles.tabBarItemStyle,
+      tabBarActiveTintColor: colors.tabBar,
+      tabBarInactiveTintColor: colors.tabBarInactive,
+    }),
+    [
+      appTabBarStyle,
+      styles.tabBarItemStyle,
+      colors.tabBar,
+      colors.tabBarInactive,
+    ],
+  );
+
+  const teachingOptions = useMemo(
+    () => ({
+      title: t('teachingScreen.title'),
+      tabBarIcon: renderTeachingIcon,
+    }),
+    [t],
+  );
+  const agendaOptions = useMemo(
+    () => ({
+      title: t('agendaScreen.title'),
+      tabBarIcon: renderAgendaIcon,
+    }),
+    [t],
+  );
+  const placesOptions = useMemo(
+    () => ({
+      title: t('placesScreen.title'),
+      tabBarIcon: renderPlacesIcon,
+    }),
+    [t],
+  );
+  const servicesOptions = useMemo(
+    () => ({
+      title: t('common.services'),
+      tabBarIcon: renderServicesIcon,
+    }),
+    [t],
+  );
+  const profileOptions = useMemo(
+    () => ({
+      title: t('profileScreen.title'),
+      tabBarIcon: renderProfileIcon,
+    }),
+    [t],
+  );
+
   return (
     <>
       <TabNavigator.Navigator
         backBehavior="history"
-        screenOptions={{
-          tabBarLabel: TabLabel,
-          tabBarLabelPosition: 'below-icon',
-          headerShown: false,
-          tabBarHideOnKeyboard: true,
-          tabBarVisibilityAnimationConfig: {
-            show: instantAnimation,
-            hide: instantAnimation,
-          },
-          tabBarStyle: appTabBarStyle,
-          tabBarBackground: () => <View style={styles.tabBarBackground} />,
-          tabBarItemStyle: styles.tabBarItemStyle,
-          tabBarActiveTintColor: colors.tabBar,
-          tabBarInactiveTintColor: colors.tabBarInactive,
-        }}
+        screenOptions={screenOptions}
       >
         <TabNavigator.Screen
           name="TeachingTab"
           component={TeachingNavigator}
-          options={tabOptions(
-            t('teachingScreen.title'),
-            'book',
-            unread.teaching,
-          )}
+          options={teachingOptions}
         />
         <TabNavigator.Screen
           name="AgendaTab"
           component={AgendaNavigator}
-          options={tabOptions(t('agendaScreen.title'), 'calendar')}
+          options={agendaOptions}
         />
         <TabNavigator.Screen
           name="PlacesTab"
-          options={tabOptions(t('placesScreen.title'), 'compass')}
-        >
-          {() => (
-            <PlacesNavigator
-              unreadMessagesModal={UnreadMessagesModal}
-              headerOptions={placesHeaderOptions}
-            />
-          )}
-        </TabNavigator.Screen>
+          component={PlacesTabScreen}
+          options={placesOptions}
+        />
         <TabNavigator.Screen
           name="ServicesTab"
           component={ServicesNavigator}
-          options={tabOptions(t('common.services'), 'grid', unread.services)}
+          options={servicesOptions}
         />
         <TabNavigator.Screen
           name="ProfileTab"
           component={UserNavigator}
-          options={tabOptions(t('profileScreen.title'), 'user')}
+          options={profileOptions}
         />
       </TabNavigator.Navigator>
-      <OnboardingModal
-        visible={isOnboardingVisible}
-        onClose={closeOnboarding}
-      />
+      <RootEffects versionModalIsOpen={versionModalIsOpen} />
     </>
   );
 };

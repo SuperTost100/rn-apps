@@ -20,10 +20,10 @@ import DatePicker from 'react-native-date-picker';
 import { faArrowsRotate } from '@fortawesome/free-solid-svg-icons';
 import {
   APP_TIMEZONE,
-  useFeedbackContext,
   usePreferencesContext,
   useQueryStates,
   useQuietQueryErrors,
+  useSetFeedback,
 } from '@polito/lib/core';
 import {
   BottomBarSpacer,
@@ -73,7 +73,6 @@ import {
 import {
   DayKey,
   addDays,
-  countsByDay,
   dayKeyOf,
   daysOfWeek,
   groupByDay,
@@ -90,13 +89,19 @@ const useEntries = (week: AgendaWeek | undefined) => {
     const items = week.data.flatMap(day => day.items);
     // processLectures reads each lecture's course preferences: lectures of
     // a course without saved preferences pass unchanged
-    const known = items.filter(
-      i =>
-        i.type !== 'lecture' ||
-        !i.uniqueShortcode ||
-        courses[i.uniqueShortcode],
-    );
-    const unknown = items.filter(i => !known.includes(i));
+    const known: typeof items = [];
+    const unknown: typeof items = [];
+    for (const item of items) {
+      if (
+        item.type !== 'lecture' ||
+        !item.uniqueShortcode ||
+        courses[item.uniqueShortcode]
+      ) {
+        known.push(item);
+      } else {
+        unknown.push(item);
+      }
+    }
     const all = [...processLectures(known, courses), ...unknown].map(toEntry);
     const shown = shownTypes(agendaScreen.filters);
     return { all, shown: all.filter(e => shown[e.item.type]) };
@@ -111,7 +116,7 @@ export const AgendaScreen = ({ navigation, route }: Props) => {
   const { width } = useWindowDimensions();
   const wideToolbar = width >= 680 && !isLarge;
   const client = useQueryClient();
-  const { setFeedback } = useFeedbackContext();
+  const setFeedback = useSetFeedback();
   const { agendaScreen, updatePreference, language } =
     usePreferencesContext<AppPreferences>();
 
@@ -175,10 +180,13 @@ export const AgendaScreen = ({ navigation, route }: Props) => {
     () => groupByDay<AgendaEntry>(entries?.shown ?? [], APP_TIMEZONE),
     [entries],
   );
-  const counts = useMemo(
-    () => countsByDay(days, entries?.shown ?? [], APP_TIMEZONE),
-    [days, entries],
-  );
+  const counts = useMemo(() => {
+    const out: Record<DayKey, number> = {};
+    for (const d of days) {
+      out[d] = byDay.get(d)?.length ?? 0;
+    }
+    return out;
+  }, [days, byDay]);
 
   // Refresh: the button and pull to refresh fetch the sources again
   const [isRefreshing, setIsRefreshing] = useState(false);

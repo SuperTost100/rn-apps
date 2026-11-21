@@ -135,7 +135,7 @@ export const CourseInfoScreen = () => {
   const canSwitchEdition = editionActions.length > 0;
 
   const staff = useMemo(() => {
-    if (!course || isStaffLoading) return [];
+    if (!course) return [];
     const members: StaffMember[] = [];
     staffQueries.forEach((query, index) => {
       if (!query.data) return;
@@ -148,7 +148,7 @@ export const CourseInfoScreen = () => {
       });
     });
     return members;
-  }, [course, isStaffLoading, staffQueries]);
+  }, [course, staffQueries]);
 
   const openAgenda = () => {
     const first = nextLectures.entries[0]?.item.start;

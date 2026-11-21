@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
@@ -17,22 +17,28 @@ export const useOnLeaveScreen = (
   delay = 2000,
 ) => {
   const { addListener } = useNavigation();
-  const [focusedAt, setFocusedAt] = useState<number>();
+  const focusedAtRef = useRef<number | undefined>(undefined);
+  const onLeaveRef = useRef(onLeave);
+  onLeaveRef.current = onLeave;
 
   useFocusEffect(
     useCallback(() => {
-      if (!focusedAt) {
-        setFocusedAt(+new Date());
+      if (focusedAtRef.current === undefined) {
+        focusedAtRef.current = Date.now();
       }
-    }, [focusedAt]),
+    }, []),
   );
 
   useEffect(() => {
     return addListener('beforeRemove', () => {
-      if (!delay || +new Date() - focusedAt! >= delay) {
-        onLeave();
-        setFocusedAt(undefined);
+      if (
+        !delay ||
+        (focusedAtRef.current !== undefined &&
+          Date.now() - focusedAtRef.current >= delay)
+      ) {
+        onLeaveRef.current();
+        focusedAtRef.current = undefined;
       }
     });
-  }, [addListener, delay, focusedAt, onLeave]);
+  }, [addListener, delay]);
 };

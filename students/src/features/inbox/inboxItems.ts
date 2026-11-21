@@ -453,8 +453,9 @@ export const groupInboxItems = (
   zone = 'Europe/Rome',
 ): InboxGroup[] => {
   const today = DateTime.fromMillis(now, { zone }).startOf('day');
-  const yesterday = today.minus({ days: 1 });
-  const monday = today.startOf('week');
+  const todayMs = today.toMillis();
+  const yesterdayMs = today.minus({ days: 1 }).toMillis();
+  const mondayMs = today.startOf('week').toMillis();
   const groups: Record<InboxGroupId, InboxItem[]> = {
     pinned: [],
     today: [],
@@ -467,10 +468,9 @@ export const groupInboxItems = (
       groups.pinned.push(item);
       continue;
     }
-    const day = DateTime.fromMillis(item.sentAt, { zone }).startOf('day');
-    if (day >= today) groups.today.push(item);
-    else if (day >= yesterday) groups.yesterday.push(item);
-    else if (day >= monday) groups.thisWeek.push(item);
+    if (item.sentAt >= todayMs) groups.today.push(item);
+    else if (item.sentAt >= yesterdayMs) groups.yesterday.push(item);
+    else if (item.sentAt >= mondayMs) groups.thisWeek.push(item);
     else groups.older.push(item);
   }
   return (Object.keys(groups) as InboxGroupId[])

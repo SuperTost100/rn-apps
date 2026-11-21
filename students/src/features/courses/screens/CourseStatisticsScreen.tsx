@@ -56,37 +56,20 @@ export const CourseStatisticsScreen = ({ route }: Props) => {
     teacherId: currentFilters.currentTeacherId,
     year: currentFilters.currentYear,
   });
-  const { data: statistics, isFetching } = statisticsQuery;
-  // The first load and a failure use the state kit; a filter change keeps
-  // the charts on screen with the spinner over them
+  const { data: statistics, isLoading } = statisticsQuery;
+  // The first load and a failure use the state kit; cached charts stay visible
+  // during background refreshes
   const states = useQueryStates(statisticsQuery);
 
   const filters = useMemo(() => {
     return computeStatisticsFilters(
       statistics,
-      currentFilters.currentYear,
-      currentFilters.currentTeacherId,
+      currentFilters.currentYear ??
+        (statistics?.year ? String(statistics.year) : undefined),
+      currentFilters.currentTeacherId ??
+        (statistics?.teacher ? String(statistics.teacher.id) : undefined),
     );
   }, [currentFilters.currentYear, statistics, currentFilters.currentTeacherId]);
-
-  useEffect(() => {
-    const shouldSetYearFromStatistics =
-      currentFilters.currentYear === undefined &&
-      statistics?.year !== undefined;
-    const shouldSetTeacherFromStatistics =
-      currentFilters.currentTeacherId === undefined &&
-      statistics?.teacher !== undefined;
-
-    if (shouldSetYearFromStatistics || shouldSetTeacherFromStatistics) {
-      setCurrentFilters(prev => ({
-        ...prev,
-        currentYear: statistics?.year ? String(statistics.year) : undefined,
-        currentTeacherId: statistics?.teacher
-          ? String(statistics.teacher.id)
-          : undefined,
-      }));
-    }
-  }, [statistics, currentFilters]);
 
   const styles = useStylesheet(createStyles);
 
@@ -177,7 +160,7 @@ export const CourseStatisticsScreen = ({ route }: Props) => {
                   }}
                 />
                 <Card>
-                  <LoadingContainer loading={isFetching}>
+                  <LoadingContainer loading={isLoading}>
                     <EnrolledExamChart
                       width={graphWidth}
                       statistics={statistics}
@@ -204,7 +187,7 @@ export const CourseStatisticsScreen = ({ route }: Props) => {
                   }}
                 />
                 <Card>
-                  <LoadingContainer loading={isFetching}>
+                  <LoadingContainer loading={isLoading}>
                     <EnrolledExamDetailChart
                       width={graphWidth}
                       statistics={statistics}
@@ -232,7 +215,7 @@ export const CourseStatisticsScreen = ({ route }: Props) => {
                   }}
                 />
                 <Card>
-                  <LoadingContainer loading={isFetching}>
+                  <LoadingContainer loading={isLoading}>
                     <CourseGradesChart
                       width={graphWidth}
                       statistics={statistics}

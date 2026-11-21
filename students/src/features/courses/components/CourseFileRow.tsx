@@ -12,8 +12,8 @@ import ContextMenu from 'react-native-context-menu-view';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import {
   APP_TIMEZONE,
+  useDisplayPreferences,
   useIsOnline,
-  usePreferencesContext,
 } from '@polito/lib/core';
 import {
   Icon,
@@ -35,7 +35,6 @@ import {
 } from '../../../core/contexts/DownloadsContext';
 import { useDownloadFile } from '../../../core/hooks/useDownloadFile';
 import { useNotifications } from '../../../core/hooks/useNotifications';
-import { AppPreferences } from '../../../core/types/preferences';
 import { stripIdInParentheses, wrappableFileName } from '../../../utils/files';
 import { UnsupportedFileTypeError } from '../errors/UnsupportedFileTypeError';
 import { useCourseFileRequest } from '../hooks/useCourseFiles';
@@ -56,7 +55,7 @@ interface Props {
 
 /** "10 Nov", in the app time zone and language */
 const useShortDate = () => {
-  const { language } = usePreferencesContext<AppPreferences>();
+  const { language } = useDisplayPreferences();
   return useCallback(
     (date: Date) =>
       DateTime.fromJSDate(new Date(date), { zone: APP_TIMEZONE })
@@ -85,7 +84,7 @@ export const CourseFileRow = memo(
     const { t } = useTranslation();
     const { colors, controls, dark } = useTheme();
     const styles = useStylesheet(createStyles);
-    const { language } = usePreferencesContext<AppPreferences>();
+    const { language } = useDisplayPreferences();
     const shortDate = useShortDate();
     const isOnline = useIsOnline();
     const { getUnreadsCount } = useNotifications();

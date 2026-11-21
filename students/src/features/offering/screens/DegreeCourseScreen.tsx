@@ -117,9 +117,8 @@ export const DegreeCourseScreen = ({ route }: Props) => {
                 >
                   <StatefulMenuView
                     actions={yearOptions}
-                    onPressAction={async ({ nativeEvent: { event } }) => {
+                    onPressAction={({ nativeEvent: { event } }) => {
                       setSelectedYear(() => event);
-                      await courseQuery.refetch();
                     }}
                   >
                     <Row justify="flex-start" align="center">

@@ -23,8 +23,6 @@ import {
   useTheme,
 } from '@polito/lib/ui';
 
-import { isNil } from 'lodash';
-
 import {
   useGetGrades,
   useGetStudent,
@@ -32,6 +30,8 @@ import {
 import { CreditsRing } from '../../teaching/components/CreditsRing';
 import { CareerScreenModal } from '../components/CareerScreenModal';
 import { useGradeMask } from '../components/HideGradesButton';
+
+const isNil = (value: unknown): value is null | undefined => value == null;
 
 /**
  * The career in figures: credits with the double ring, this academic year,

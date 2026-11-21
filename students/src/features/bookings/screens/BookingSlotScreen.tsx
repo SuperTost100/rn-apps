@@ -37,16 +37,13 @@ import {
 } from '@polito/lib/ui';
 import { BookingSlot } from '@polito/student-api-client';
 import { MenuView, NativeActionEvent } from '@react-native-menu/menu';
-import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useQueryClient } from '@tanstack/react-query';
 
 import { AppPreferences } from '~/core/types/preferences';
 
 import { DateTime } from 'luxon';
 
 import {
-  BOOKINGS_SLOTS_QUERY_KEY,
   useGetBookingSlots,
   useGetBookingTopics,
   useGetBookings,
@@ -104,7 +101,6 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
   const { t } = useTranslation();
   const { isLarge } = useTextScale();
   const { language } = usePreferencesContext<AppPreferences>();
-  const queryClient = useQueryClient();
 
   const now = useMinuteClock();
   const today = dayKeyOf(now, APP_TIMEZONE);
@@ -132,12 +128,6 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
     currentTopic.slotLength <= SMALL_SLOT_MAX_DURATION;
   const defaultListLayout = !!currentTopic.agendaView || hasSmallSlots;
   const showList = listLayout ?? defaultListLayout;
-
-  useFocusEffect(
-    useCallback(() => {
-      queryClient.refetchQueries({ queryKey: BOOKINGS_SLOTS_QUERY_KEY });
-    }, [queryClient]),
-  );
 
   useEffect(() => {
     setListLayout(null);

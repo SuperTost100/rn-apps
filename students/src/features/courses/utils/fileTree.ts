@@ -97,8 +97,12 @@ export const folderStats = (
   };
 };
 
-const compareNames = (a: string, b: string) =>
-  a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+const nameCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: 'base',
+});
+
+const compareNames = (a: string, b: string) => nameCollator.compare(a, b);
 
 /**
  * Folders first, then files, each in the chosen order. A folder's date is
@@ -219,17 +223,28 @@ export const folderLabel = (location: string | undefined | null) => {
   return parts.length ? parts.join(' / ') : null;
 };
 
+const numberFormatters = new Map<string, Intl.NumberFormat>();
+const formatNumber = (n: number, language: string, digits: number) => {
+  const key = `${language}:${digits}`;
+  let formatter = numberFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(language, {
+      maximumFractionDigits: digits,
+    });
+    numberFormatters.set(key, formatter);
+  }
+  return formatter.format(n);
+};
+
 /** "2 KB", "120 KB", "2.3 MB", "403 MB", in the language's number format */
 export const formatSize = (kiloBytes: number, language = 'en') => {
-  const fmt = (n: number, digits: number) =>
-    n.toLocaleString(language, { maximumFractionDigits: digits });
   if (kiloBytes < 1000) {
     // A file under 1 KB still reads "1 KB", never "0 KB"
     const kb = kiloBytes > 0 ? Math.max(1, Math.round(kiloBytes)) : 0;
-    return `${fmt(kb, 0)} KB`;
+    return `${formatNumber(kb, language, 0)} KB`;
   }
   const mb = kiloBytes / 1000;
-  if (mb < 1000) return `${fmt(mb, mb < 10 ? 1 : 0)} MB`;
+  if (mb < 1000) return `${formatNumber(mb, language, mb < 10 ? 1 : 0)} MB`;
   const gb = mb / 1000;
-  return `${fmt(gb, gb < 10 ? 1 : 0)} GB`;
+  return `${formatNumber(gb, language, gb < 10 ? 1 : 0)} GB`;
 };

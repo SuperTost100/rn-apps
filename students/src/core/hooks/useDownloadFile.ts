@@ -106,16 +106,13 @@ export const useDownloadFile = (
             updateDownload({ isDownloaded: true });
           } else {
             setIsOutdated(false);
-            updateDownload({ isDownloaded: false });
           }
         } else {
           setIsOutdated(false);
-          updateDownload({ isDownloaded: false });
         }
       } catch (error) {
         if (!cancelled) {
           console.error('Error checking file status:', error);
-          updateDownload({ isDownloaded: false });
         }
       } finally {
         if (!cancelled) setIsCheckingDownloadStatus(false);

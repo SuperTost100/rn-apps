@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 
 import { useQuietQueryErrors } from '@polito/lib/core';
 import {
@@ -8,8 +8,6 @@ import {
 } from '@polito/student-api-client';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-
-import { get, has, setWith } from 'lodash';
 
 import { CourseTabsParamList } from '../../features/courses/navigation/CourseNavigator';
 import { notificationCourseId } from '../../features/inbox/inboxItems';
@@ -22,6 +20,80 @@ import {
 } from '../types/notifications';
 import { useMarkAsRead } from './useMarkAsRead';
 import { useMfaChallengeHandler } from './useMfaChallengeHandler';
+
+const getPath = (root: any, path: readonly (string | number)[]): any => {
+  let cur = root;
+  for (let i = 0; i < path.length; i++) {
+    if (cur == null || typeof cur !== 'object') return undefined;
+    cur = cur[path[i]];
+  }
+  return cur;
+};
+
+const pushAtPath = (
+  root: Record<string, any>,
+  path: readonly (string | number)[],
+  item: Notification,
+) => {
+  if (path.length === 0) return;
+  let cur = root;
+  for (let i = 0; i < path.length - 1; i++) {
+    const key = String(path[i]);
+    const next = cur[key];
+    if (next == null || typeof next !== 'object' || Array.isArray(next)) {
+      cur[key] = {};
+    }
+    cur = cur[key];
+  }
+  const leaf = String(path[path.length - 1]);
+  const existing = cur[leaf];
+  if (Array.isArray(existing)) {
+    existing.push(item);
+  } else {
+    cur[leaf] = [item];
+  }
+};
+
+type NotificationIndex = {
+  byScope: UnreadNotificationsByScope;
+  countByCourse: Map<number, number>;
+};
+
+const EMPTY_INDEX: NotificationIndex = {
+  byScope: {} as UnreadNotificationsByScope,
+  countByCourse: new Map(),
+};
+
+// Build the scope tree and per-course unread counts once per notifications array
+// instead of recomputing them in every CourseFileRow / CourseListItem / TicketRow
+const indexCache = new WeakMap<Notification[], NotificationIndex>();
+
+const getNotificationIndex = (
+  list: Notification[] | undefined,
+): NotificationIndex => {
+  if (!list || list.length === 0) return EMPTY_INDEX;
+  const cached = indexCache.get(list);
+  if (cached) return cached;
+
+  const byScope: Record<string, any> = {};
+  const countByCourse = new Map<number, number>();
+  for (const notif of list) {
+    if (notif.isRead) continue;
+    if (notif.scope && notif.scope.length > 0) {
+      pushAtPath(byScope, notif.scope, notif);
+    }
+    const courseId = notificationCourseId(notif);
+    if (courseId !== undefined) {
+      countByCourse.set(courseId, (countByCourse.get(courseId) ?? 0) + 1);
+    }
+  }
+  const built: NotificationIndex = {
+    byScope: byScope as UnreadNotificationsByScope,
+    countByCourse,
+  };
+  indexCache.set(list, built);
+  return built;
+};
 
 const CourseTransactionId = {
   avvisidoc: 'avvisidoc',
@@ -58,36 +130,9 @@ const courseTransactionsMapping: Record<
 
 const useUnreadNotificationsByScope = () => {
   const notificationsQuery = useGetNotifications();
-  const { data: notifications } = notificationsQuery;
   // Badges: a failed load leaves them as they were, with nothing to say
   useQuietQueryErrors(notificationsQuery);
-  const unreadByScope = useMemo(
-    () =>
-      (notifications?.data
-        ?.filter(n => !n.isRead)
-        ?.reduce((byScope, notif) => {
-          if (notif.scope) {
-            const existingNotifications = get(byScope, notif.scope);
-            setWith(
-              byScope,
-              notif.scope,
-              // Important to avoid picking up objects with numeric keys
-              (Array.isArray(existingNotifications)
-                ? existingNotifications
-                : []
-              ).concat(notif),
-              Object,
-            );
-          }
-          return byScope;
-        }, {}) ?? {}) as UnreadNotificationsByScope,
-    [notifications?.data],
-  );
-  const unread = useMemo(
-    () => notifications?.data?.filter(n => !n.isRead) ?? [],
-    [notifications?.data],
-  );
-  return { byScope: unreadByScope, unread };
+  return getNotificationIndex(notificationsQuery.data?.data);
 };
 
 const extractSubtreeNotifications = (root: any) => {
@@ -115,19 +160,20 @@ type PathExtractor<T, Paths extends readonly unknown[] = readonly []> =
       : Paths;
 
 export const useNotifications = () => {
-  const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
-  const { byScope: unreadNotifications, unread } =
+  const { byScope: unreadNotifications, countByCourse } =
     useUnreadNotificationsByScope();
   const markAsRead = useMarkAsRead();
 
   const clearNotificationScope = useCallback(
     (notificationScope: PathExtractor<UnreadNotificationsByScope>) => {
-      if (!has(unreadNotifications, notificationScope!)) {
+      const target = getPath(
+        unreadNotifications,
+        notificationScope as readonly (string | number)[],
+      );
+      if (target === undefined) {
         return;
       }
-      const notificationsToClear = extractSubtreeNotifications(
-        get(unreadNotifications, notificationScope!),
-      );
+      const notificationsToClear = extractSubtreeNotifications(target);
 
       if (
         !Array.isArray(notificationsToClear) ||
@@ -152,7 +198,11 @@ export const useNotifications = () => {
        */
       summarize = false,
     ) => {
-      const root = get(unreadNotifications, path!);
+      const root = getPath(
+        unreadNotifications,
+        path as readonly (string | number)[],
+      );
+      if (root === undefined) return undefined;
       const visitNode = (node: object | Notification[]): number => {
         if (Array.isArray(node)) {
           return node.length ?? 0;
@@ -175,20 +225,31 @@ export const useNotifications = () => {
   const getUnreadsCountPerCourse = useCallback(
     (courseId?: number | null, prevEditions?: CourseModuleEdition[]) => {
       if (courseId === undefined || !prevEditions) return 0;
-      const courseIds = prevEditions.map(e => Number(e.id));
-      if (courseId) {
-        courseIds.push(courseId);
+      let total = courseId ? (countByCourse.get(courseId) ?? 0) : 0;
+      for (const edition of prevEditions) {
+        const id = Number(edition.id);
+        if (id !== courseId) {
+          total += countByCourse.get(id) ?? 0;
+        }
       }
-      return (
-        unread.filter(n => {
-          const id = notificationCourseId(n);
-          return id !== undefined && courseIds.includes(id);
-        }).length || undefined
-      );
+      return total || undefined;
     },
-    [unread],
+    [countByCourse],
   );
 
+  return {
+    clearNotificationScope,
+    getUnreadsCount,
+    getUnreadsCountPerCourse,
+  };
+};
+
+/**
+ * Push notification tap routing, kept separate from useNotifications so list
+ * rows checking unread counts do not mount useNavigation or useMfaChallengeHandler.
+ */
+export const useNotificationNavigation = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const { refetch: refetchMfaChallenge } = useMfaChallengeHandler();
 
   const navigateToUpdate = useCallback(
@@ -264,10 +325,5 @@ export const useNotifications = () => {
     [navigation, refetchMfaChallenge],
   );
 
-  return {
-    navigateToUpdate,
-    clearNotificationScope,
-    getUnreadsCount,
-    getUnreadsCountPerCourse,
-  };
+  return { navigateToUpdate };
 };

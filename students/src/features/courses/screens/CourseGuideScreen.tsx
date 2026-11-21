@@ -39,7 +39,7 @@ export const CourseGuideScreen = ({ route }: Props) => {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ paddingVertical: spacing[5] }}
-      refreshControl={<RefreshControl queries={[guideQuery]} />}
+      refreshControl={<RefreshControl manual queries={[guideQuery]} />}
     >
       <SafeAreaView>
         <Section>

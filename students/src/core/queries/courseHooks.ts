@@ -428,11 +428,15 @@ export const useGetCourseLectures = (courseId: number) => {
 
   const { t } = useTranslation();
 
+  // Only wait for the course's primary lecture sources; related VCs from
+  // previous years/other courses stream in without hiding the main lectures
+  const primaryLoading =
+    videoLecturesQuery.isLoading && virtualClassroomsQuery.isLoading;
   const isLoading =
-    courseQuery.isLoading ||
-    videoLecturesQuery.isLoading ||
-    virtualClassroomsQuery.isLoading ||
-    relatedVCQueries.isLoading;
+    primaryLoading ||
+    (courseQuery.isLoading &&
+      !videoLecturesQuery.data &&
+      !virtualClassroomsQuery.data);
 
   // Built on every change of the source queries or of the language, so a
   // refresh of the sources or a language switch shows up immediately

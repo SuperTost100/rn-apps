@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 
 import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import {
-  useFeedbackContext,
   useQueryStates,
   useScreenReader,
+  useSetFeedback,
 } from '@polito/lib/core';
 import {
   BottomBarSpacer,
@@ -63,7 +63,7 @@ export const InboxScreen = ({ navigation }: Props) => {
   const { colors } = useTheme();
   const rootNavigation =
     useNavigation<NativeStackNavigationProp<RootParamList>>();
-  const { setFeedback } = useFeedbackContext();
+  const setFeedback = useSetFeedback();
   const { announce } = useScreenReader();
   const {
     items,
@@ -77,12 +77,6 @@ export const InboxScreen = ({ navigation }: Props) => {
   const [filter, setFilter] = useState<InboxFilter>('all');
   const [progress, setProgress] = useState<{ done: number; total: number }>();
 
-  // The notification list only refreshes on a push otherwise
-  const refetchNotifications = notificationsQuery.refetch;
-  useEffect(() => {
-    refetchNotifications();
-  }, [refetchNotifications]);
-
   const states = useQueryStates([notificationsQuery, messagesQuery], {
     isEmpty: () => items.length === 0,
   });
@@ -94,38 +88,41 @@ export const InboxScreen = ({ navigation }: Props) => {
   const groups = useMemo(() => groupInboxItems(shown, Date.now()), [shown]);
   const unread = counts[filter];
 
-  const open = (item: InboxItem) => {
-    if (item.unread) markItemRead(item);
-    const { target } = item;
-    switch (target.type) {
-      case 'course':
-        navigation.navigate('Course', {
-          id: target.courseId,
-          ...(target.tab ? { screen: COURSE_TABS[target.tab] } : {}),
-        });
-        break;
-      case 'message':
-        navigation.navigate('Message', { id: target.messageId });
-        break;
-      case 'ticket':
-        rootNavigation.navigate('ServicesTab', {
-          screen: 'Ticket',
-          params: { id: target.ticketId },
-          initial: false,
-        });
-        break;
-      case 'news':
-        rootNavigation.navigate('ServicesTab', {
-          screen: 'NewsItem',
-          params: { id: target.newsId },
-          initial: false,
-        });
-        break;
-      default:
-        // Nothing to open: reading the row is all there is
-        break;
-    }
-  };
+  const open = useCallback(
+    (item: InboxItem) => {
+      if (item.unread) markItemRead(item);
+      const { target } = item;
+      switch (target.type) {
+        case 'course':
+          navigation.navigate('Course', {
+            id: target.courseId,
+            ...(target.tab ? { screen: COURSE_TABS[target.tab] } : {}),
+          });
+          break;
+        case 'message':
+          navigation.navigate('Message', { id: target.messageId });
+          break;
+        case 'ticket':
+          rootNavigation.navigate('ServicesTab', {
+            screen: 'Ticket',
+            params: { id: target.ticketId },
+            initial: false,
+          });
+          break;
+        case 'news':
+          rootNavigation.navigate('ServicesTab', {
+            screen: 'NewsItem',
+            params: { id: target.newsId },
+            initial: false,
+          });
+          break;
+        default:
+          // Nothing to open: reading the row is all there is
+          break;
+      }
+    },
+    [markItemRead, navigation, rootNavigation],
+  );
 
   const runMarkAll = async (toMark: InboxItem[]) => {
     setProgress({ done: 0, total: toMark.length });
@@ -219,10 +216,53 @@ export const InboxScreen = ({ navigation }: Props) => {
   }
 
   // The groups are a virtualised SectionList: the inbox has no upper bound
-  const sections =
-    !loading && states.status !== 'error'
-      ? groups.map(group => ({ id: group.id, data: group.items }))
-      : [];
+  const sections = useMemo(
+    () =>
+      !loading && states.status !== 'error'
+        ? groups.map(group => ({ id: group.id, data: group.items }))
+        : [],
+    [loading, states.status, groups],
+  );
+
+  const keyExtractor = useCallback((item: InboxItem) => item.key, []);
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: { id: string } }) => (
+      <View style={styles.groupLabel}>
+        {section.id === 'pinned' && (
+          <Icon
+            icon={faTriangleExclamation}
+            size={14}
+            color={colors.dangerText}
+          />
+        )}
+        <Text
+          variant="secondaryText"
+          weight="semibold"
+          role="heading"
+          style={section.id === 'pinned' && { color: colors.dangerText }}
+        >
+          {t(`inboxScreen.groups.${section.id}`)}
+        </Text>
+      </View>
+    ),
+    [styles.groupLabel, colors.dangerText, t],
+  );
+  const renderItem = useCallback(
+    ({
+      item,
+      index,
+      section,
+    }: {
+      item: InboxItem;
+      index: number;
+      section: { data: readonly InboxItem[] };
+    }) => (
+      <CardRow index={index} count={section.data.length}>
+        <InboxRow item={item} onPress={open} />
+      </CardRow>
+    ),
+    [open],
+  );
 
   // An empty inbox has nothing to filter or mark
   const showTools = states.status !== 'error' && (loading || items.length > 0);
@@ -275,31 +315,9 @@ export const InboxScreen = ({ navigation }: Props) => {
   return (
     <SectionList
       sections={sections}
-      keyExtractor={item => item.key}
-      renderSectionHeader={({ section }) => (
-        <View style={styles.groupLabel}>
-          {section.id === 'pinned' && (
-            <Icon
-              icon={faTriangleExclamation}
-              size={14}
-              color={colors.dangerText}
-            />
-          )}
-          <Text
-            variant="secondaryText"
-            weight="semibold"
-            role="heading"
-            style={section.id === 'pinned' && { color: colors.dangerText }}
-          >
-            {t(`inboxScreen.groups.${section.id}`)}
-          </Text>
-        </View>
-      )}
-      renderItem={({ item, index, section }) => (
-        <CardRow index={index} count={section.data.length}>
-          <InboxRow item={item} onPress={open} />
-        </CardRow>
-      )}
+      keyExtractor={keyExtractor}
+      renderSectionHeader={renderSectionHeader}
+      renderItem={renderItem}
       stickySectionHeadersEnabled={false}
       ListHeaderComponent={header}
       ListFooterComponent={<BottomBarSpacer />}

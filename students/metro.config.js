@@ -27,8 +27,15 @@ config.resolver.extraNodeModules = {
   '@polito/lib': path.join(monorepoRoot, 'lib'),
   assets: path.join(projectRoot, 'assets'),
 };
-//config.server.port = 8081;            REMOVED
-// Disable Babel's RC lookup, reducing the config loading in Babel - resulting in faster bootup transformations
-//config.transformer.enableBabelRCLookup = false;   removed
+
+config.transformer = {
+  ...config.transformer,
+  getTransformOptions: async () => ({
+    transform: {
+      experimentalImportSupport: false,
+      inlineRequires: true,
+    },
+  }),
+};
 
 module.exports = config;

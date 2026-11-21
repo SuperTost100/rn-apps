@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -15,7 +16,11 @@ import {
   faCircle,
   faTriangleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
-import { APP_TIMEZONE, usePreferencesContext } from '@polito/lib/core';
+import {
+  APP_TIMEZONE,
+  useDisplayPreferences,
+  usePreferencesContext,
+} from '@polito/lib/core';
 import {
   Icon,
   ListItem,
@@ -70,18 +75,41 @@ export const useSenderName = () => {
  * When the server only returns a date (midnight 00:00:00 in Rome time),
  * omit the bogus "00:00" clock time.
  */
+// Cache Rome day boundaries per minute so scrolling InboxRows never recompute
+// DateTime.now().setZone().startOf('day') on every row render
+let cachedDayBoundariesMinute = -1;
+let cachedDayBoundaries = {
+  todayMs: 0,
+  yesterdayMs: 0,
+  weekStartMs: 0,
+  year: 0,
+};
+const getRomeDayBoundaries = () => {
+  const minute = Math.floor(Date.now() / 60000);
+  if (minute !== cachedDayBoundariesMinute) {
+    const today = DateTime.now().setZone(APP_TIMEZONE).startOf('day');
+    cachedDayBoundaries = {
+      todayMs: today.toMillis(),
+      yesterdayMs: today.minus({ days: 1 }).toMillis(),
+      weekStartMs: today.startOf('week').toMillis(),
+      year: today.year,
+    };
+    cachedDayBoundariesMinute = minute;
+  }
+  return cachedDayBoundaries;
+};
+
 const useWhen = () => {
   const { t } = useTranslation();
-  const { language } = usePreferencesContext<AppPreferences>();
+  const { language } = useDisplayPreferences();
   return (sentAt: number, pinned: boolean) => {
     const at = DateTime.fromMillis(sentAt, { zone: APP_TIMEZONE }).setLocale(
       language,
     );
-    const today = DateTime.now().setZone(APP_TIMEZONE).startOf('day');
-    const day = at.startOf('day');
+    const { todayMs, yesterdayMs, weekStartMs, year } = getRomeDayBoundaries();
     const hasTime = !(at.hour === 0 && at.minute === 0 && at.second === 0);
-    const time = at.toFormat('HH:mm');
-    if (day >= today) {
+    const time = hasTime ? at.toFormat('HH:mm') : '';
+    if (sentAt >= todayMs) {
       return hasTime
         ? { shown: time, spoken: t('inboxScreen.when.today', { time }) }
         : {
@@ -89,7 +117,7 @@ const useWhen = () => {
             spoken: t('inboxScreen.when.todayNoTime'),
           };
     }
-    if (day >= today.minus({ days: 1 })) {
+    if (sentAt >= yesterdayMs) {
       return hasTime
         ? { shown: time, spoken: t('inboxScreen.when.yesterday', { time }) }
         : {
@@ -97,8 +125,8 @@ const useWhen = () => {
             spoken: t('inboxScreen.when.yesterdayNoTime'),
           };
     }
-    const date = at.toFormat('cccc d LLLL');
-    if (day >= today.startOf('week')) {
+    if (sentAt >= weekStartMs) {
+      const date = at.toFormat('cccc d LLLL');
       return {
         // Non-breaking spaces: "Tue 15:30" and "8 Nov" never split
         shown: hasTime
@@ -107,12 +135,11 @@ const useWhen = () => {
         spoken: hasTime ? t('inboxScreen.when.other', { date, time }) : date,
       };
     }
-    const longDate = at.toFormat(
-      day.year === today.year ? 'cccc d LLLL' : 'cccc d LLLL yyyy',
-    );
+    const sameYear = at.year === year;
+    const longDate = at.toFormat(sameYear ? 'cccc d LLLL' : 'cccc d LLLL yyyy');
     return {
       shown: at
-        .toFormat(day.year === today.year ? 'd LLL' : 'd LLL yyyy')
+        .toFormat(sameYear ? 'd LLL' : 'd LLL yyyy')
         .replace(/ /g, '\u00A0'),
       spoken: hasTime
         ? t('inboxScreen.when.other', { date: longDate, time })
@@ -131,7 +158,7 @@ interface Props {
  * course colour), the title in bold while unread, the kind, and the time and
  * unread dot at the end. Screen readers hear it as one sentence.
  */
-export const InboxRow = ({ item, onPress }: Props) => {
+export const InboxRow = memo(({ item, onPress }: Props) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { colors } = useTheme();
@@ -224,7 +251,7 @@ export const InboxRow = ({ item, onPress }: Props) => {
       }
     />
   );
-};
+});
 
 const createStyles = ({ colors, controls, spacing }: Theme) =>
   StyleSheet.create({

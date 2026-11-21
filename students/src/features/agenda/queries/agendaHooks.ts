@@ -47,6 +47,9 @@ export const refreshAgendaQueries = (client: QueryClient) =>
     ].map(queryKey => client.invalidateQueries({ queryKey })),
   );
 
+const pad2 = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+const formatHhMm = (dt: DateTime) => `${pad2(dt.hour)}:${pad2(dt.minute)}`;
+
 const toItems = (
   coursesPreferences: CoursesPreferences,
   exams: Exam[],
@@ -55,26 +58,25 @@ const toItems = (
   deadlines: Deadline[],
 ): AgendaItem[] => {
   const zone = { zone: APP_TIMEZONE };
-  const hhmm = (date: Date) =>
-    DateTime.fromJSDate(date, zone).toFormat('HH:mm');
-  const day = (date: Date) => DateTime.fromJSDate(date, zone).toISODate()!;
   const items: AgendaItem[] = [];
 
   exams
     .filter(exam => exam.status === ExamStatusEnum.Booked && exam.examStartsAt)
     .forEach(exam => {
       const preferences = coursesPreferences[exam.uniqueShortcode];
+      const start = DateTime.fromJSDate(exam.examStartsAt!, zone);
+      const end = DateTime.fromJSDate(exam.examEndsAt!, zone);
       const item: ExamItem = {
         id: exam.id,
         key: 'exam' + exam.id,
         type: 'exam',
         color: preferences?.color,
         icon: preferences?.icon,
-        date: day(exam.examStartsAt!),
-        start: DateTime.fromJSDate(exam.examStartsAt!, zone),
-        end: DateTime.fromJSDate(exam.examEndsAt!, zone),
+        date: start.toISODate()!,
+        start,
+        end,
         startTimestamp: exam.examStartsAt!.valueOf(),
-        fromTime: hhmm(exam.examStartsAt!),
+        fromTime: formatHhMm(start),
         isTimeToBeDefined: exam.isTimeToBeDefined,
         title: exam.courseName,
         places: exam?.places ?? [],
@@ -86,16 +88,18 @@ const toItems = (
   bookings
     .filter(booking => booking.startsAt && booking.endsAt)
     .forEach(booking => {
+      const start = DateTime.fromJSDate(booking.startsAt, zone);
+      const end = DateTime.fromJSDate(booking.endsAt, zone);
       const item: BookingItem = {
         id: booking.id,
         key: 'booking' + booking.id,
         type: 'booking',
-        date: day(booking.startsAt),
+        date: start.toISODate()!,
         startTimestamp: booking.startsAt.valueOf(),
-        fromTime: hhmm(booking.startsAt),
-        toTime: hhmm(booking.endsAt),
-        start: DateTime.fromJSDate(booking.startsAt, zone),
-        end: DateTime.fromJSDate(booking.endsAt, zone),
+        fromTime: formatHhMm(start),
+        toTime: formatHhMm(end),
+        start,
+        end,
         title: booking.topic.title,
         place: booking.location?.name,
       };
@@ -106,16 +110,18 @@ const toItems = (
     const preferences = lecture.uniqueShortcode
       ? coursesPreferences[lecture.uniqueShortcode]
       : undefined;
+    const start = DateTime.fromJSDate(lecture.startsAt, zone);
+    const end = DateTime.fromJSDate(lecture.endsAt, zone);
     const item: LectureItem = {
       id: lecture.id,
       key: 'lecture' + lecture.id,
       type: 'lecture',
-      start: DateTime.fromJSDate(lecture.startsAt, zone),
-      end: DateTime.fromJSDate(lecture.endsAt, zone),
-      date: day(lecture.startsAt),
+      start,
+      end,
+      date: start.toISODate()!,
       startTimestamp: lecture.startsAt.valueOf(),
-      fromTime: hhmm(lecture.startsAt),
-      toTime: hhmm(lecture.endsAt),
+      fromTime: formatHhMm(start),
+      toTime: formatHhMm(end),
       title: lecture.courseName,
       courseId: lecture.courseId,
       color: preferences?.color,

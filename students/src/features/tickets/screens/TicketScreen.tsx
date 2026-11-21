@@ -481,7 +481,7 @@ export const TicketScreen = ({ route, navigation }: Props) => {
         inverted
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.thread}
-        refreshControl={<RefreshControl queries={[ticketQuery]} />}
+        refreshControl={<RefreshControl manual queries={[ticketQuery]} />}
         data={entries}
         keyExtractor={item => item.key}
         ListFooterComponent={statusCard}

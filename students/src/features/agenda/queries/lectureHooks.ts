@@ -239,7 +239,7 @@ export const useGetNextLecture = (courseId: number) => {
       }
     },
     enabled: !!courseId && !!courses, // Aspetta anche che i corsi siano caricati
-    staleTime: Infinity,
+    staleTime: 300_000,
   });
 
   const { data } = nextLectureQuery;

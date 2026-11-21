@@ -26,11 +26,11 @@ import {
   NOTIFICATIONS_QUERY_KEY,
 } from '../queries/studentHooks';
 import { RemoteMessage } from '../types/notifications';
-import { useNotifications } from './useNotifications';
+import { useNotificationNavigation } from './useNotifications';
 
 export const useInitFirebaseMessaging = () => {
   const queryClient = useQueryClient();
-  const { navigateToUpdate } = useNotifications();
+  const { navigateToUpdate } = useNotificationNavigation();
   const { mutate: updateAppInfo } = useUpdateAppInfo();
   const onMessageHandler = useCallback(
     (msg: FirebaseMessagingTypes.RemoteMessage) => {

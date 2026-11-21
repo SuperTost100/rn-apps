@@ -17,8 +17,8 @@ import { open } from 'react-native-file-viewer';
 
 import {
   useApiContext,
-  useFeedbackContext,
   usePreferencesContext,
+  useSetFeedback,
 } from '@polito/lib/core';
 
 import { dirname, mkdirRecursive } from '../../utils/files';
@@ -76,7 +76,7 @@ export const DownloadsProvider = ({ children }: PropsWithChildren) => {
   const { clearNotificationScope } = useNotifications();
   const preferences = usePreferencesContext<AppPreferences>();
   const { t } = useTranslation();
-  const { setFeedback } = useFeedbackContext();
+  const setFeedback = useSetFeedback();
   const setFeedbackRef = useRef(setFeedback);
   setFeedbackRef.current = setFeedback;
 
@@ -104,13 +104,17 @@ export const DownloadsProvider = ({ children }: PropsWithChildren) => {
 
   useEffect(() => {
     const now = Date.now();
-    if (
-      now - lastContextProgressUpdateRef.current >=
-      CONTEXT_PROGRESS_UPDATE_THROTTLE_MS
-    ) {
+    const elapsed = now - lastContextProgressUpdateRef.current;
+    if (elapsed >= CONTEXT_PROGRESS_UPDATE_THROTTLE_MS) {
       setThrottledProgresses(progresses);
       lastContextProgressUpdateRef.current = now;
+      return;
     }
+    const timer = setTimeout(() => {
+      setThrottledProgresses(progressRef.current);
+      lastContextProgressUpdateRef.current = Date.now();
+    }, CONTEXT_PROGRESS_UPDATE_THROTTLE_MS - elapsed);
+    return () => clearTimeout(timer);
   }, [progresses]);
 
   const downloadFile = useCallback(
@@ -402,12 +406,12 @@ export const DownloadsProvider = ({ children }: PropsWithChildren) => {
   const downloadsWithProgress = useMemo(() => {
     const allKeys = new Set([
       ...Object.keys(state.downloads),
-      ...Object.keys(progresses),
+      ...Object.keys(throttledProgresses),
     ]);
     const result: Record<string, Download> = {};
     for (const key of allKeys) {
       const download = state.downloads[key] ?? {};
-      const progressValue = throttledProgresses[key] ?? progresses[key];
+      const progressValue = throttledProgresses[key];
       const hasProgress = progressValue != null;
       const isDownloaded = download.isDownloaded ?? false;
       const hasJobId = download.jobId !== undefined;
@@ -424,7 +428,7 @@ export const DownloadsProvider = ({ children }: PropsWithChildren) => {
       };
     }
     return result;
-  }, [state.downloads, throttledProgresses, progresses]);
+  }, [state.downloads, throttledProgresses]);
 
   const isDownloadingSnackbar =
     downloadQueue.isDownloading && downloadQueue.files.length > 0;
