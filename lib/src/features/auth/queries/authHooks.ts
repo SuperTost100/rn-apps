@@ -172,6 +172,8 @@ export const useUpdateAppInfo = () => {
       };
       return authClient.appInfo({ appInfoRequest: dto });
     },
+    // Sent by the app at launch, not by the student: a failure says nothing
+    meta: { quietErrors: true },
   });
 };
 

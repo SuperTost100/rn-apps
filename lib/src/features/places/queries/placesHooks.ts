@@ -11,6 +11,7 @@ import {
 } from '@polito/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
+import { useQuietQueryErrors } from '../../../core/hooks/useQueryStates';
 import { pluckData } from '../../../core/utils/queries';
 
 /**
@@ -88,7 +89,11 @@ export const useGetBuilding = (siteId: string, buildingId?: string) => {
 };
 
 export const useGetSite = (siteId?: string) => {
-  const { data: sites } = useGetSites();
+  const sitesQuery = useGetSites();
+  // Only the site comes back, so a failure has nowhere to show here: the
+  // screens that list the sites show it
+  useQuietQueryErrors(sitesQuery);
+  const { data: sites } = sitesQuery;
   return useMemo(() => {
     if (siteId == null || !sites?.data?.length) {
       return null;

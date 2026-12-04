@@ -256,7 +256,8 @@ const RootEffects = ({
 }) => {
   const { username } = useApiContext();
   const { syncLocalFilesToDb } = useDownloadsContext();
-  const { data: student } = useGetStudent();
+  const studentQuery = useGetStudent();
+  const { data: student } = studentQuery;
   const updatePreference = useUpdatePreference<AppPreferences>();
   const hasSyncedFiles = useRef(false);
   const campus = useGetCurrentCampus();
@@ -264,7 +265,8 @@ const RootEffects = ({
   const { data: sites } = sitesQuery;
   const { isOnboardingVisible, closeOnboarding } =
     useModalManager(versionModalIsOpen);
-  useQuietQueryErrors(sitesQuery);
+  // Background readers: the screens that show these say when they fail
+  useQuietQueryErrors([sitesQuery, studentQuery]);
 
   useInitFirebaseMessaging();
 

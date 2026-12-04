@@ -18,6 +18,7 @@ import BaseBottomSheet, {
   BottomSheetScrollView,
   SCREEN_HEIGHT,
 } from '@gorhom/bottom-sheet';
+import { useQuietQueryErrors } from '@polito/lib/core';
 import { CtaButton, Theme, useStylesheet, useTheme } from '@polito/lib/ui';
 
 // import { AnnouncementScope } from '@polito/student-api-client';
@@ -46,7 +47,10 @@ export const OnboardingModal = ({ visible, onClose }: Props) => {
   //   false,
   //   AnnouncementScope.Onboarding,
   // );
-  const { data: announcements } = useGetAnnouncements(false);
+  const announcementsQuery = useGetAnnouncements(false);
+  const { data: announcements } = announcementsQuery;
+  // Mounted at launch and shown only when there is something new
+  useQuietQueryErrors(announcementsQuery);
   const { mutate: markAsRead } = useMarkAnnouncementAsRead();
 
   const stepsRef = useRef<typeof announcements>(undefined);

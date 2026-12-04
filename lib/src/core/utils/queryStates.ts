@@ -140,17 +140,15 @@ export const markQuiet = (refetchers: readonly unknown[]) =>
 /**
  * How a failure of this query should reach the user:
  * - states: a mounted region shows it.
- * - quiet: only background consumers read it, so nothing to say.
+ * - quiet: only background consumers read it, or nothing reads it any more
+ *   (a fetchQuery whose caller handles the failure, a screen that closed),
+ *   so nothing to say.
  * - alert: a screen that does not render states shows it.
  */
 export const errorPresentation = (query: {
   observers: readonly { refetch: unknown }[];
 }): 'states' | 'quiet' | 'alert' => {
   if (query.observers.some(o => marked.states.has(o.refetch))) return 'states';
-  if (
-    query.observers.length > 0 &&
-    query.observers.every(o => marked.quiet.has(o.refetch))
-  )
-    return 'quiet';
+  if (query.observers.every(o => marked.quiet.has(o.refetch))) return 'quiet';
   return 'alert';
 };

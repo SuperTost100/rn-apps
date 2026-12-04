@@ -378,7 +378,7 @@ const SurveysRow = () => {
     useNavigation<NativeStackNavigationProp<TeachingStackParamList>>();
   const surveysQuery = useGetCpdSurveys();
   const typesQuery = useGetSurveyCategories();
-  useQuietQueryErrors(surveysQuery);
+  useQuietQueryErrors([surveysQuery, typesQuery]);
 
   if (surveysQuery.isLoading) {
     return (

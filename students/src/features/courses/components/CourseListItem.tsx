@@ -7,7 +7,7 @@ import {
   faChevronUp,
   faLayerGroup,
 } from '@fortawesome/free-solid-svg-icons';
-import { usePreferencesContext } from '@polito/lib/core';
+import { usePreferencesContext, useQuietQueryErrors } from '@polito/lib/core';
 import { useGetPersons } from '@polito/lib/features/people';
 import {
   Icon,
@@ -126,6 +126,8 @@ export const CourseListItem = ({
     [course.modules],
   );
   const { queries: teacherQueries } = useGetPersons(moduleTeacherIds);
+  // A module without its teacher's name is still a module
+  useQuietQueryErrors(teacherQueries);
   const getTeacherName = (teacherId: number | null) => {
     if (!teacherId) return undefined;
     const person = teacherQueries[moduleTeacherIds.indexOf(teacherId)]?.data;

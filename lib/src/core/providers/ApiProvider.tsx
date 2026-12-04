@@ -344,12 +344,15 @@ export const ApiProvider = <Prefs extends object = {}>({
 
   /**
    * Mutations are actions the user took: the alert stays, with the server's
-   * explanation when it gives one
+   * explanation when it gives one. Calls the app makes on its own, marked
+   * with `meta: { quietErrors: true }`, show nothing, but a 401 still ends
+   * the session
    */
   const mutationErrorHandler = useCallback(
-    async (error: unknown, client: QueryClient) => {
+    async (error: unknown, client: QueryClient, quiet = false) => {
       if (!isResponseError(error)) return;
       if (error.response.status === 401) await handleUnauthorized(client);
+      if (quiet) return;
       const message = await readServerMessage(error);
       // The login alert is handled in the login screen
       if (!error.response.url?.includes('/login'))
@@ -457,8 +460,12 @@ export const ApiProvider = <Prefs extends object = {}>({
         },
         mutations: {
           retry: 0,
-          onError(error) {
-            mutationErrorHandlerRef.current(error, client);
+          onError(error, _variables, _result, context) {
+            mutationErrorHandlerRef.current(
+              error,
+              client,
+              context?.meta?.quietErrors === true,
+            );
           },
         },
       },

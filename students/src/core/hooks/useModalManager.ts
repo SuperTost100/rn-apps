@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { usePreferencesContext, useSplashContext } from '@polito/lib/core';
+import {
+  usePreferencesContext,
+  useQuietQueryErrors,
+  useSplashContext,
+} from '@polito/lib/core';
 // import { AnnouncementScope } from '@polito/student-api-client';
 
 import { useCheckMfa } from '@polito/lib/features/auth';
@@ -18,7 +22,8 @@ export const useModalManager = (versionModalIsOpen?: boolean) => {
     usePreferencesContext<AppPreferences>();
   const hideInitialPrompt = politoAuthnEnrolmentStatus?.hideInitialPrompt;
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
-  const { data: mfaStatus, isPending: mfaStatusPending } = useCheckMfa();
+  const mfaQuery = useCheckMfa();
+  const { data: mfaStatus, isPending: mfaStatusPending } = mfaQuery;
 
   const { data: messages } = useGetModalMessages();
   // why: scope filter momentarily disabled to show both `onboarding` and
@@ -27,7 +32,10 @@ export const useModalManager = (versionModalIsOpen?: boolean) => {
   //   false,
   //   AnnouncementScope.Onboarding,
   // );
-  const { data: onboardingAnnouncements } = useGetAnnouncements(false);
+  const announcementsQuery = useGetAnnouncements(false);
+  const { data: onboardingAnnouncements } = announcementsQuery;
+  // The prompts open only when these load: a failure just leaves them closed
+  useQuietQueryErrors([mfaQuery, announcementsQuery]);
 
   const hasUnseenOnboarding = useMemo(
     () => onboardingAnnouncements?.some(a => !a.seen) ?? false,
