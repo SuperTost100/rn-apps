@@ -66,6 +66,7 @@ const toEntries = (
   week: AgendaWeek | undefined,
   courses: CoursesPreferences,
   moduleNames: Map<number, string>,
+  nameRoom: (name: string) => string,
 ): TodayEntry[] => {
   const items = week?.data.flatMap(d => d.items) ?? [];
   // processLectures reads each lecture's course preferences: lectures of a
@@ -85,9 +86,9 @@ const toEntries = (
       const end = item.end.isValid ? item.end.toMillis() : start + 7200000;
       const room =
         item.type === 'lecture'
-          ? item.place?.name
+          ? item.place?.name && nameRoom(item.place.name)
           : item.type === 'exam'
-            ? item.places.map(p => p.name).join(', ') || undefined
+            ? item.places.map(p => nameRoom(p.name)).join(', ') || undefined
             : undefined;
       return [
         {
@@ -108,17 +109,22 @@ const toEntries = (
 
 /** The entries of a week, with the student's preferences and module names */
 const useEntries = (week: AgendaWeek | undefined) => {
+  const { t } = useTranslation();
   const { courses } = usePreferencesContext<AppPreferences>();
   const { data: courseList } = useGetCourses();
   return useMemo(() => {
+    // Some rooms come from the server as a bare number, such as "16": they
+    // get the word, "Aula 16", as the names that already carry it
+    const nameRoom = (name: string) =>
+      /^\d/.test(name) ? t('agendaScreen.room', { roomName: name }) : name;
     const moduleNames = new Map<number, string>();
     courseList?.forEach(course =>
       course.modules?.forEach(module => {
         if (module.id) moduleNames.set(module.id, module.name);
       }),
     );
-    return toEntries(week, courses, moduleNames);
-  }, [week, courses, courseList]);
+    return toEntries(week, courses, moduleNames, nameRoom);
+  }, [week, courses, courseList, t]);
 };
 
 /** Line heights of the list at the current text size, for the thread */
