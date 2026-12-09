@@ -28,6 +28,26 @@ export class ApiError extends Error {
 }
 
 /**
+ * The server answered with a 4xx other than 408 (Request Timeout) and 429
+ * (Too Many Requests): asking again gives the same answer. Reads the status
+ * also from an ApiError, which rethrowApiError makes out of a ResponseError
+ */
+export const isFinalAnswer = (error: unknown): boolean => {
+  const status = isResponseError(error)
+    ? error.response.status
+    : error instanceof ApiError
+      ? error.responseCode
+      : undefined;
+  return (
+    status !== undefined &&
+    status >= 400 &&
+    status < 500 &&
+    status !== 408 &&
+    status !== 429
+  );
+};
+
+/**
  * Pluck data from API response
  *
  * @param response

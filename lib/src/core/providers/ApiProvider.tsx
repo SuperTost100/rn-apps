@@ -49,7 +49,7 @@ import { APP_TIMEZONE } from '../utils/dates';
 import { isEnvProduction } from '../utils/env';
 import { isRequestTimeout } from '../utils/fetchWithTimeout';
 import { createPolitoAppKeychainServices } from '../utils/keychain';
-import { isResponseError } from '../utils/queries';
+import { isFinalAnswer, isResponseError } from '../utils/queries';
 import { errorPresentation } from '../utils/queryStates';
 
 const DATA_MAX_AGE = 1000 * 3600 * 24 * 7;
@@ -451,9 +451,12 @@ export const ApiProvider = <Prefs extends object = {}>({
           // Saved data comes from restoreQueries at startup instead
           networkMode: 'online',
           // A request that timed out already waited its full limit: the
-          // screen shows the failure with Try again instead of waiting more
+          // screen shows the failure with Try again instead of waiting more.
+          // A 4xx answer (a missing page, a refused login) would only come
+          // back the same
           retry: (failureCount, error) =>
             !isRequestTimeout(error) &&
+            !isFinalAnswer(error) &&
             failureCount < (isEnvProduction ? 2 : 1),
           refetchOnWindowFocus: isEnvProduction,
           persister: queryPersister.persisterFn,
