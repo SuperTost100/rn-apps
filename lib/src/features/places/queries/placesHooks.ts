@@ -12,7 +12,7 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useQuietQueryErrors } from '../../../core/hooks/useQueryStates';
-import { pluckData } from '../../../core/utils/queries';
+import { pluckData, waitAfterFailure } from '../../../core/utils/queries';
 
 /**
  * Temporary configuration bridge for the shared Places feature.
@@ -44,6 +44,13 @@ const PLACE_QUERY_KEY = 'place';
 const PLACE_CATEGORIES_QUERY_KEY = 'place-categories';
 const FREE_ROOMS_QUERY_KEY = 'free-rooms';
 
+/**
+ * The sites and the categories are read by the app at launch, by the Places
+ * header and by every map screen. After they fail, a screen that opens does
+ * not ask again for a few minutes, and the Places screen offers Try again
+ */
+const FAILED_LOAD_PAUSE_MS = 3 * 60_000;
+
 const usePlacesClient = (): PlacesApi => {
   return new PlacesApi();
 };
@@ -55,6 +62,7 @@ export const useGetSites = () => {
     queryKey: [SITES_QUERY_KEY],
     queryFn: () => placesClient.getSites(),
     staleTime: Infinity,
+    enabled: waitAfterFailure(FAILED_LOAD_PAUSE_MS),
   });
 };
 
@@ -141,6 +149,7 @@ export const useGetPlaceCategories = () => {
     queryKey: [PLACE_CATEGORIES_QUERY_KEY],
     queryFn: () => placesClient.getPlaceCategories(),
     staleTime: Infinity,
+    enabled: waitAfterFailure(FAILED_LOAD_PAUSE_MS),
   });
 };
 

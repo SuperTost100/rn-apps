@@ -48,6 +48,24 @@ export const isFinalAnswer = (error: unknown): boolean => {
 };
 
 /**
+ * An `enabled` option for a query that many screens read. When such a query
+ * has failed and has no data, TanStack fetches it again each time one more
+ * screen mounts a reader, and on focus and reconnect. This holds those
+ * fetches back for `pauseMs` after the failure. refetch() ignores `enabled`,
+ * so Try again and pull to refresh still fetch at once
+ */
+export const waitAfterFailure =
+  (pauseMs: number) =>
+  (query: {
+    state: { status: string; data: unknown; errorUpdatedAt: number };
+  }): boolean =>
+    !(
+      query.state.status === 'error' &&
+      query.state.data === undefined &&
+      Date.now() - query.state.errorUpdatedAt < pauseMs
+    );
+
+/**
  * Pluck data from API response
  *
  * @param response
