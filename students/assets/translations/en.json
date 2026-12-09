@@ -1323,6 +1323,10 @@
       "loading": "Loading the statistics",
       "failedTitle": "Couldn't load the statistics",
       "failedText": "The course statistics didn't answer. Try again in a moment."
+    },
+    "places": {
+      "failedTitle": "Part of the map didn't load",
+      "failedText": "Campuses, rooms or their markers may be missing. You can still move the map and see where you are."
     }
   },
   "inboxScreen": {

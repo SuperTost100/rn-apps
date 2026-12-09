@@ -1130,6 +1130,10 @@
       "failedTitle": "Couldn't search the contacts",
       "failedOneTitle": "Couldn't load this contact",
       "loadingOne": "Loading the contact"
+    },
+    "places": {
+      "failedTitle": "Part of the map didn't load",
+      "failedText": "Campuses, rooms or their markers may be missing. You can still move the map and see where you are."
     }
   },
   "serviceInfo": {

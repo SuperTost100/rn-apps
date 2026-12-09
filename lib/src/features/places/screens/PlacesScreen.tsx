@@ -47,6 +47,7 @@ import Mapbox from '@rnmapbox/maps';
 
 import { IS_IOS } from '../../../core/constants';
 import { usePreferencesContext } from '../../../core/contexts/PreferencesContext';
+import { useQueryStates } from '../../../core/hooks/useQueryStates';
 import { useScreenTitle } from '../../../core/hooks/useScreenTitle';
 import {
   CHIP_MAX_FONT,
@@ -56,6 +57,7 @@ import {
   IconButton,
   PillButton,
   PillIconButton,
+  RegionStateBlock,
   Row,
   StatefulMenuView,
   Tabs,
@@ -82,8 +84,10 @@ import { useGetCurrentCampus } from '../hooks/useGetCurrentCampus';
 import { useSearchPlaceToListItem } from '../hooks/useSearchPlaceToListItem';
 import { useSearchPlaces } from '../hooks/useSearchPlaces';
 import {
+  useGetPlaceCategories,
   useGetPlaceCategory,
   useGetPlaceSubCategory,
+  useGetSites,
 } from '../queries/placesHooks';
 import { SearchPlace, isPlace } from '../types';
 import { formatPlaceCategory } from '../utils/category';
@@ -97,6 +101,12 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
   const { t } = useTranslation();
   const placeCategory = useGetPlaceCategory(categoryId);
   const placeSubCategory = useGetPlaceSubCategory(subCategoryId);
+  // The sites and the categories feed the whole map (the campus, its places
+  // and their markers). While this screen is open a failure of either shows
+  // once, in the card under the tabs, instead of one alert per query
+  const sitesQuery = useGetSites();
+  const categoriesQuery = useGetPlaceCategories();
+  const mapDataStates = useQueryStates([sitesQuery, categoriesQuery]);
   const [categoriesPanelOpen, setCategoriesPanelOpen] = useState(false);
   const headerHeight = useHeaderHeight();
   const [tabsHeight, setTabsHeight] = useState(48);
@@ -459,6 +469,15 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
         </Tabs>
       )}
 
+      <RegionStateBlock
+        states={mapDataStates}
+        errorState={{
+          title: t('states.places.failedTitle'),
+          text: t('states.places.failedText'),
+        }}
+        style={styles.mapDataState}
+      />
+
       <Animated.View
         style={[
           styles.controls,
@@ -566,7 +585,9 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
           isLoading={isLoadingPlaces}
           listProps={{
             data: listItems,
-            ListEmptyComponent: (
+            // Without a campus there is nothing to search, and when the
+            // campuses failed to load the card above already says so
+            ListEmptyComponent: !campus ? null : (
               <EmptyState
                 message={t('placesScreen.noPlacesFound')}
                 icon={faMagnifyingGlassLocation}
@@ -588,6 +609,10 @@ const createStyles = ({ spacing }: Theme) =>
       top: 0,
       left: spacing[5],
       right: spacing[5],
+    },
+    mapDataState: {
+      marginHorizontal: spacing[5],
+      marginTop: spacing[2],
     },
     floorMenu: {
       maxWidth: '60%',

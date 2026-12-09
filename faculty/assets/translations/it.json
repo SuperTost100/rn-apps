@@ -1157,6 +1157,10 @@
       "failedTitle": "Impossibile cercare nei contatti",
       "failedOneTitle": "Impossibile caricare il contatto",
       "loadingOne": "Caricamento del contatto"
+    },
+    "places": {
+      "failedTitle": "Parte della mappa non si è caricata",
+      "failedText": "Potrebbero mancare sedi, aule o i loro simboli sulla mappa. Puoi comunque muovere la mappa e vedere dove ti trovi."
     }
   },
   "serviceInfo": {
