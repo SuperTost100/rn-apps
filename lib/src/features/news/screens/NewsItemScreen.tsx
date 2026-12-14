@@ -2,8 +2,11 @@ import { useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
 
-import { APP_TIMEZONE, useQueryStates } from '@polito/lib/core';
-import { useOpenInAppLink } from '@polito/lib/core';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+
+import { DateTime } from 'luxon';
+
+import { APP_TIMEZONE, useOpenInAppLink, useQueryStates } from '../../../core';
 import {
   BottomBarSpacer,
   Card,
@@ -22,15 +25,11 @@ import {
   Theme,
   useStylesheet,
   useTheme,
-} from '@polito/lib/ui';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
+} from '../../../ui';
+import { useGetNewsItem } from '../queries/newsHooks';
+import { NewsStackParamList } from '../types';
 
-import { DateTime } from 'luxon';
-
-import { useGetNewsItem } from '../../../core/queries/newsHooks';
-import { ServiceStackParamList } from '../components/ServicesNavigator';
-
-type Props = NativeStackScreenProps<ServiceStackParamList, 'NewsItem'>;
+type Props = NativeStackScreenProps<NewsStackParamList, 'NewsItem'>;
 
 const dayWithYear = (date: Date) =>
   DateTime.fromJSDate(date, { zone: APP_TIMEZONE }).toFormat('d LLLL yyyy');

@@ -8,7 +8,9 @@ import RenderHTML, {
   TNodeChildrenRenderer,
   useInternalRenderer,
 } from 'react-native-render-html';
+import { WebView } from 'react-native-webview';
 
+import { tableModel } from '@native-html/table-plugin';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -26,6 +28,7 @@ import { useTheme } from '../hooks/useTheme';
 import { Theme } from '../types/Theme';
 import { resolveFontFace } from '../utils/font-face';
 import { ActivityIndicator } from './ActivityIndicator';
+import { TableRendererShrinkWidth } from './HtmlTableShrinkWidth';
 import { ImageLoader } from './ImageLoader';
 import { Text, calculateValueOfPercentage } from './Text';
 
@@ -115,6 +118,7 @@ const customHTMLElementModels = {
     contentModel: HTMLContentModel.block,
     isVoid: true,
   }),
+  table: tableModel,
 };
 
 const createCustomVideoRenderer = (variant: string) => {
@@ -218,7 +222,7 @@ const createCustomTextRenderer = (variant: string) => {
         : originalText;
 
     const dynamicStyle = {
-      fontSize: fontSizes.md,
+      fontSize: variant === 'compact' ? fontSizes.sm : fontSizes.md,
       ...(accessibility?.letterSpacing &&
         accessibility.fontSize && {
           letterSpacing:
@@ -410,14 +414,20 @@ export const HtmlView = memo(({ variant, props }: HtmlViewProps) => {
       h4: scaled(styles.h4),
       h5: scaled(styles.h5),
       h6: scaled(styles.h6),
+      ...props.tagsStyles,
     };
-  }, [styles, fontSizes.md, scale]);
+  }, [styles, fontSizes.md, scale, props.tagsStyles]);
 
   // List bullets and numbers are drawn by the library: when the text goes
   // through the text renderer, they take its size and line height, so the
   // marker sits on the first line at every text size
   const mergedRenderersProps = useMemo(() => {
-    if (!wrapsText) return props.renderersProps;
+    // Tables render in an embedded WebView, shrunk to their own width
+    const table = {
+      displayMode: 'embedded' as const,
+      ...props.renderersProps?.table,
+    };
+    if (!wrapsText) return { ...props.renderersProps, table };
     const markerTextStyle = {
       ...bodyFace,
       fontSize: fontSizes.md * scale,
@@ -427,6 +437,7 @@ export const HtmlView = memo(({ variant, props }: HtmlViewProps) => {
       ul: { markerTextStyle, enableDynamicMarkerBoxWidth: true },
       ol: { markerTextStyle, enableDynamicMarkerBoxWidth: true },
       ...props.renderersProps,
+      table,
     };
   }, [wrapsText, bodyFace, fontSizes.md, scale, props.renderersProps]);
 
@@ -442,6 +453,7 @@ export const HtmlView = memo(({ variant, props }: HtmlViewProps) => {
       p: textRenderer,
       img: createCustomImageRenderer(variant),
       video: createCustomVideoRenderer(variant),
+      table: TableRendererShrinkWidth,
     };
   }, [variant]);
 
@@ -462,6 +474,7 @@ export const HtmlView = memo(({ variant, props }: HtmlViewProps) => {
       enableExperimentalBRCollapsing
       enableExperimentalGhostLinesPrevention
       enableCSSInlineProcessing
+      WebView={WebView}
       renderers={renderers}
       renderersProps={mergedRenderersProps}
       customHTMLElementModels={customHTMLElementModels}

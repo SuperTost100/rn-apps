@@ -440,6 +440,23 @@
     "title": "Degree",
     "tracks": "Tracks"
   },
+  "emergenciesScreen": {
+    "call112": "Call 112",
+    "callHint": "Opens the phone app to call",
+    "callNearestSite": "Call the nearest site",
+    "cardHint": "Opens the instructions for this emergency",
+    "emergencyList": "Emergency list, {{count}} elements",
+    "hideOtherSites": "Hide other sites",
+    "howToBehave": "What to do",
+    "linkHint": "Opens the link outside the app",
+    "or": "Or",
+    "otherSitesCollapsed": "Other sites hidden",
+    "otherSitesExpanded": "Other sites shown",
+    "sitesHint": "Opens the list of sites to call",
+    "title": "Emergencies",
+    "viewOtherSites": "Show other sites",
+    "yourCurrentLocation": "Your current location"
+  },
   "escRequestScreen": {
     "title": "European Student Card",
     "firstTitle": "What is the European Student Card?",
@@ -626,6 +643,13 @@
     "events": "Events",
     "important": "Important",
     "reservationPresence": "Reservations"
+  },
+  "newsScreen": {
+    "createdAt": "Published on ",
+    "eventStartTime": "Starts on ",
+    "information": "Information",
+    "logo": "Logo",
+    "title": "News & Events"
   },
   "notificationsScreen": {
     "title": "Notifications",
@@ -905,7 +929,6 @@
     "enterPrivateMail": "Enter your private mail",
     "places": "Places",
     "bookPlaces": "Book Places",
-    "emergencies": "Emergencies",
     "support": "Audio-video support in the classroom",
     "lookForPersone": "Look for someone...",
     "noPersona": "No one found",
@@ -970,17 +993,6 @@
     "local": "Local",
     "selectBefore": "Select date and time slots before",
     "book": "Book",
-    "fire": "Fire",
-    "evacuation": "Evacuation",
-    "earthquake": "Earthquake",
-    "robbery/assault": "Robbery/Assault",
-    "dangerousSubstances": "Dangerous Substances",
-    "injury": "Injury",
-    "callCentral": "Call the Turin Headquarters",
-    "call112": "Call 112",
-    "whatToDoInCaseOf": "What to do in case of ",
-    "callEmergencyService": "Call the emergency service",
-    "sharePosition": "Share emergency location",
     "audiovideoSupport": "Audio-video support",
     "avtext1": "Reporting problems and faults related to audio-video systems",
     "avtext2": "Monday to Friday",
@@ -1134,6 +1146,13 @@
     "places": {
       "failedTitle": "Part of the map didn't load",
       "failedText": "Campuses, rooms or their markers may be missing. You can still move the map and see where you are."
+    },
+    "news": {
+      "emptyText": "News and events from the university appear here, newest first.",
+      "emptyTitle": "No news",
+      "failedOneTitle": "Couldn't load this news item",
+      "failedTitle": "Couldn't load the news",
+      "loadingOne": "Loading the news item"
     }
   },
   "serviceInfo": {
@@ -1147,7 +1166,18 @@
       "write": "Write to {{email}}",
       "profilePage": "Profile page"
     },
-    "opensInBrowser": "{{label}}, opens in the browser"
+    "opensInBrowser": "{{label}}, opens in the browser",
+    "news": {
+      "attachments": "Attachments and links",
+      "event": "Event",
+      "eventMeta": "Event · {{day}}, {{time}}",
+      "file": "File",
+      "fileSize": "File, {{size}} KB",
+      "news": "News",
+      "newsMeta": "News · {{day}}",
+      "published": "Published {{date}}",
+      "where": "Where"
+    }
   },
   "auth": {
     "loggedOutTitle": "You are logged out",
@@ -1159,5 +1189,9 @@
     "fillBoth": "Enter your username and password to log in.",
     "logIn": "Log in",
     "mfaRequestedAt": "Requested at {{time}}"
+  },
+  "bookings": {
+    "locationOff": "Location is off. Turn it on to check in.",
+    "locationPermissionNeeded": "Check-in needs your location. You can allow it in the settings."
   }
 }

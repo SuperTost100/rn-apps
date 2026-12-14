@@ -1,8 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { APP_TIMEZONE, getHtmlTextContent } from '@polito/lib/core';
-import { useAccessibility } from '@polito/lib/core';
+import { NewsItemOverview } from '@polito/student-api-client';
+
+import { DateTime } from 'luxon';
+
+import {
+  APP_TIMEZONE,
+  getHtmlTextContent,
+  useAccessibility,
+} from '../../../core';
 import {
   ListItem,
   OutlineIcon,
@@ -10,17 +17,13 @@ import {
   Theme,
   useStylesheet,
   useTheme,
-} from '@polito/lib/ui';
-import { NewsItemOverview } from '@polito/student-api-client';
-
-import { DateTime } from 'luxon';
-
-import { useNotifications } from '../../../core/hooks/useNotifications';
+} from '../../../ui';
 
 interface Props {
   newsItem: NewsItemOverview;
   index: number;
   totalData: number;
+  unread?: boolean;
 }
 
 /** A neutral tile with the kind of item: a calendar for events, news otherwise */
@@ -61,20 +64,19 @@ const useNewsMeta = () => {
   };
 };
 
-export const NewsListItem = ({ newsItem, index, totalData }: Props) => {
+export const NewsListItem = ({
+  newsItem,
+  index,
+  totalData,
+  unread = false,
+}: Props) => {
   const { t } = useTranslation();
   const { accessibilityListLabel } = useAccessibility();
-  const { getUnreadsCount } = useNotifications();
   const meta = useNewsMeta();
 
   const title = getHtmlTextContent(newsItem?.title);
   const shortDescription = getHtmlTextContent(newsItem?.shortDescription);
   const subtitle = meta(newsItem);
-  const unread = !!getUnreadsCount([
-    'services',
-    'news',
-    newsItem?.id.toString(),
-  ]);
 
   return (
     <ListItem

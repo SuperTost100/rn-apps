@@ -10,7 +10,7 @@ import {
   useOfflineDisabled,
   usePreferencesContext,
 } from '@polito/lib/core';
-import { useOpenInAppLink } from '@polito/lib/core';
+import { useGeolocation, useOpenInAppLink } from '@polito/lib/core';
 import { resolvePlaceId } from '@polito/lib/features/places';
 import {
   BottomActionBar,
@@ -34,7 +34,6 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { inRange } from 'lodash';
 import { DateTime } from 'luxon';
 
-import { useGeolocation } from '../../../core/hooks/useGeolocation';
 import {
   useGetBookings,
   useUpdateBooking,

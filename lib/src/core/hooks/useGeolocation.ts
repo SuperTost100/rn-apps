@@ -2,10 +2,12 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
-import { IS_ANDROID, useFeedbackContext } from '@polito/lib/core';
 import Geolocation from '@react-native-community/geolocation';
 
 import GeoPoint from 'geopoint';
+
+import { IS_ANDROID } from '../constants';
+import { useFeedbackContext } from '../contexts/FeedbackContext';
 
 type Coordinates = {
   latitude: number;
@@ -56,12 +58,19 @@ const computeDistance = (a?: Coordinates, b?: Coordinates) => {
   return pointA.distanceTo(pointB, true);
 };
 
+type UseGeolocationOptions = {
+  /** Skip feedback messages when the position is optional */
+  silent?: boolean;
+};
+
 /**
  * The phone's position, read on demand. The system asks for the permission
  * the first time getCurrentPosition runs; a denial or location turned off is
  * explained once, in a message that goes away, with a way to the settings.
  */
-export const useGeolocation = () => {
+export const useGeolocation = ({
+  silent = false,
+}: UseGeolocationOptions = {}) => {
   const { setFeedback } = useFeedbackContext();
   const { t } = useTranslation();
 
@@ -73,6 +82,10 @@ export const useGeolocation = () => {
           resolve({ latitude, longitude });
         },
         error => {
+          if (silent) {
+            reject(error);
+            return;
+          }
           if (error.code === PERMISSION_DENIED) {
             setFeedback({
               text: t('bookings.locationPermissionNeeded'),
@@ -94,7 +107,7 @@ export const useGeolocation = () => {
         },
       );
     });
-  }, [t, setFeedback]);
+  }, [silent, t, setFeedback]);
 
   return {
     getCurrentPosition,

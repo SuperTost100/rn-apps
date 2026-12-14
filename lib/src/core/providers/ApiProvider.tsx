@@ -479,6 +479,19 @@ export const ApiProvider = <Prefs extends object = {}>({
   const tokenRef = useRef<string>('');
   tokenRef.current = apiContext.token;
 
+  // Language change: the API client must send the new Accept-Language before
+  // any refetch. Done while rendering, because queries keyed by language (e.g.
+  // emergencies) start fetching in their own effects, which run before this
+  // provider's effects; the keychain refresh below is async and comes later
+  const configuredLanguageRef = useRef(language);
+  if (configuredLanguageRef.current !== language) {
+    configuredLanguageRef.current = language;
+    updateApiConfiguration({
+      token: apiContext.token || undefined,
+      language,
+    });
+  }
+
   useEffect(() => {
     // Update ApiContext based on the provided token and selected language
     const refreshContext = (credentials?: Credentials) => {

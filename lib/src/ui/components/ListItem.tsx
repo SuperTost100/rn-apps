@@ -1,5 +1,6 @@
 import {
   ReactElement,
+  Ref,
   createContext,
   memo,
   useContext,
@@ -73,6 +74,10 @@ export interface ListItemProps extends TouchableHighlightProps {
   /** Highlights the row and reports it as selected to screen readers */
   selected?: boolean;
   isInVisibleRange?: boolean;
+  /**
+   * Forwarded to the touchable, e.g. to move the screen reader focus
+   */
+  ref?: Ref<View>;
 }
 
 /**

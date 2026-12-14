@@ -50,6 +50,17 @@ export const NoticeScreen = ({ route }: Props) => {
     [noticesQuery.data, noticeId],
   );
 
+  const htmlRenderersProps = useMemo(
+    () => ({
+      table: {
+        webViewProps: {
+          style: { overflow: 'hidden' },
+        },
+      },
+    }),
+    [],
+  );
+
   useFocusEffect(
     useCallback(() => {
       clearNotificationScope([
@@ -85,7 +96,10 @@ export const NoticeScreen = ({ route }: Props) => {
                 .join(' · ')}
             </Text>
             <Card padded>
-              <HtmlMessage message={notice.content} />
+              <HtmlMessage
+                message={notice.content}
+                renderersProps={htmlRenderersProps}
+              />
             </Card>
           </View>
         )}

@@ -145,6 +145,12 @@ export const ServicesScreen = () => {
           : undefined,
       },
       {
+        id: 'emergencies',
+        name: t('emergenciesScreen.title'),
+        icon: 'alert',
+        linkTo: { screen: 'Emergency' },
+      },
+      {
         id: 'guides',
         name: t('guidesScreen.title'),
         icon: 'guide',
