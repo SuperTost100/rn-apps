@@ -34,6 +34,7 @@ type Fetch = (input: RequestInfo, init?: RequestInit) => Promise<Response>;
  * given the time. Android may keep timers running in background for a while
  */
 let backgroundChanges = 0;
+const LATE_TIMER_MS = 5000;
 let watchingAppState = false;
 const watchAppState = () => {
   if (watchingAppState) return;
@@ -102,6 +103,7 @@ export const createFetchWithTimeout =
       else outer?.addEventListener('abort', abort);
 
       const changesAtStart = backgroundChanges;
+      const startedAt = Date.now();
       let timedOut = false;
       const timer = setTimeout(() => {
         timedOut = true;
@@ -117,7 +119,10 @@ export const createFetchWithTimeout =
           if (!timedOut) throw error;
           const wasInBackground =
             backgroundChanges !== changesAtStart ||
-            AppState.currentState === 'background';
+            AppState.currentState === 'background' ||
+            // A timer that fired long after its limit was held up by a
+            // suspended app, even if no state change was delivered yet
+            Date.now() - startedAt > limit + LATE_TIMER_MS;
           if (!repeatable || !wasInBackground)
             throw new RequestTimeoutError(limit);
           await untilForeground(outer);
