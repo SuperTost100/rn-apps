@@ -1,3 +1,5 @@
+import { AppState } from 'react-native';
+
 /** Normal API calls: the time the server has to start answering */
 export const API_TIMEOUT_MS = 30000;
 /** Requests that send a file (multipart bodies) get much longer */
@@ -27,10 +29,54 @@ export const isRequestTimeout = (error: unknown): boolean =>
 type Fetch = (input: RequestInfo, init?: RequestInit) => Promise<Response>;
 
 /**
+ * Counts moves into and out of the background. iOS stops JavaScript there,
+ * so a request's timer fires late, on return, although the server was never
+ * given the time. Android may keep timers running in background for a while
+ */
+let backgroundChanges = 0;
+let watchingAppState = false;
+const watchAppState = () => {
+  if (watchingAppState) return;
+  watchingAppState = true;
+  let previous = AppState.currentState;
+  AppState.addEventListener('change', next => {
+    if (previous === 'background' || next === 'background') backgroundChanges++;
+    previous = next;
+  });
+};
+
+/** Resolves once the app is in the foreground, rejects if the caller aborts */
+const untilForeground = (signal?: AbortSignal | null) =>
+  new Promise<void>((resolve, reject) => {
+    if (AppState.currentState === 'active') return resolve();
+    const onAbort = () => {
+      stop();
+      reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+    };
+    const subscription = AppState.addEventListener('change', next => {
+      if (next !== 'active') return;
+      stop();
+      resolve();
+    });
+    const stop = () => {
+      subscription.remove();
+      signal?.removeEventListener('abort', onAbort);
+    };
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener('abort', onAbort);
+  });
+
+/**
  * Wraps fetch with an AbortController that fires when the server has not
  * answered in time. The limit runs until the response headers arrive:
  * shortcut: a body that stops halfway is not timed, add a body timeout if
  * that shows up in practice. Native file downloads do not go through here.
+ *
+ * A GET or HEAD whose limit ran out while the app was in the background is
+ * sent again, with a fresh limit, once the app is back in the foreground:
+ * the caller sees only the new answer. Other methods are not repeated, since
+ * the first request may already have reached the server, so they fail with
+ * a timeout as usual.
  */
 export const createFetchWithTimeout =
   (
@@ -39,27 +85,46 @@ export const createFetchWithTimeout =
     uploadTimeoutMs = UPLOAD_TIMEOUT_MS,
   ): Fetch =>
   (input, init = {}) => {
+    watchAppState();
     const limit =
       typeof FormData !== 'undefined' && init.body instanceof FormData
         ? uploadTimeoutMs
         : timeoutMs;
-    const controller = new AbortController();
+    const method = (init.method ?? 'GET').toUpperCase();
+    const repeatable = method === 'GET' || method === 'HEAD';
     // A caller's own signal still cancels the request
     const outer = init.signal;
-    if (outer?.aborted) controller.abort();
-    else outer?.addEventListener('abort', () => controller.abort());
 
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, limit);
+    const attempt = (): Promise<Response> => {
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      if (outer?.aborted) abort();
+      else outer?.addEventListener('abort', abort);
 
-    return fetchImpl(input, { ...init, signal: controller.signal })
-      .catch(error => {
-        throw timedOut ? new RequestTimeoutError(limit) : error;
-      })
-      .finally(() => clearTimeout(timer));
+      const changesAtStart = backgroundChanges;
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, limit);
+
+      return fetchImpl(input, { ...init, signal: controller.signal })
+        .finally(() => {
+          clearTimeout(timer);
+          outer?.removeEventListener('abort', abort);
+        })
+        .catch(async error => {
+          if (!timedOut) throw error;
+          const wasInBackground =
+            backgroundChanges !== changesAtStart ||
+            AppState.currentState === 'background';
+          if (!repeatable || !wasInBackground)
+            throw new RequestTimeoutError(limit);
+          await untilForeground(outer);
+          return attempt();
+        });
+    };
+    return attempt();
   };
 
 /** The fetch every API client uses */
