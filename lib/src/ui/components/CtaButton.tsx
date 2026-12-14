@@ -67,6 +67,8 @@ export const CtaButton = ({
   textStyle,
   progress,
   accessibilityState,
+  accessibilityLabel,
+  accessibilityHint,
   ...rest
 }: Props) => {
   const { colors, spacing, controls, elevation } = useTheme();
@@ -163,7 +165,8 @@ export const CtaButton = ({
           absolute && !outlined && !inactive && elevation.card,
           style,
         ]}
-        accessibilityLabel={title}
+        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityHint={accessibilityHint}
         accessibilityState={{
           disabled: inactive,
           busy: loading,
@@ -172,7 +175,7 @@ export const CtaButton = ({
         onPress={action}
         {...rest}
       >
-        <View>
+        <View importantForAccessibility="no-hide-descendants">
           <View style={[styles.content, loading && styles.hidden]}>
             {icon &&
               !isLarge &&

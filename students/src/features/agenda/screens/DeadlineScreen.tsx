@@ -100,6 +100,7 @@ export const DeadlineScreen = ({ route }: Props) => {
             title={t('deadlineScreen.openLink')}
             subtitle={hostOf(deadline.url)}
             accessibilityRole="link"
+            accessibilityHint={t('common.externalLink')}
             isAction
             onPress={() => openInAppLink(deadline.url!)}
           />

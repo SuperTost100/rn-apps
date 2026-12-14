@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
+import { hideFromScreenReader } from '@polito/lib/core';
 import {
   Col,
   Icon,
@@ -28,22 +29,35 @@ export const BookingField = ({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
+  const fieldValue = value ?? (emptyText || t('common.noValue'));
   return (
-    <Col flex={1} style={styles.container} accessible>
+    <Col
+      flex={1}
+      style={styles.container}
+      accessible
+      importantForAccessibility="no-hide-descendants"
+      accessibilityLabel={`${label}: ${fieldValue}`}
+    >
       <Row align="center">
-        <Icon icon={icon} color={colors.secondaryText} size={16} />
-        <Text variant="secondaryText" style={styles.text}>
+        <View {...hideFromScreenReader}>
+          <Icon icon={icon} color={colors.secondaryText} size={16} />
+        </View>
+        <Text variant="secondaryText" style={styles.text} accessible={false}>
           {label}
         </Text>
       </Row>
       <Row mt={0.5}>
         {value ? (
-          <Text style={StyleSheet.compose(styles.value, styles.withValue)}>
+          <Text
+            accessible={false}
+            style={StyleSheet.compose(styles.value, styles.withValue)}
+          >
             {value}
           </Text>
         ) : (
           <Text
             variant="secondaryText"
+            accessible={false}
             style={StyleSheet.compose(styles.empty, styles.value)}
           >
             {emptyText || t('common.noValue')}

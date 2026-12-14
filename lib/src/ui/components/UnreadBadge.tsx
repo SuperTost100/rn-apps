@@ -6,7 +6,6 @@ import { isNumber } from 'lodash';
 import { useTheme } from '../hooks/useTheme';
 import { useCountBadgeMetrics } from './Badge';
 import { Text } from './Text';
-import { VisuallyHidden } from './VisuallyHidden';
 
 interface Props {
   text?: string | number;
@@ -39,6 +38,8 @@ export const UnreadBadge = ({
   if (!hasText) {
     return (
       <View
+        accessible
+        accessibilityLabel={t('common.newItemsIndicator')}
         style={[
           {
             width: DOT_SIZE,
@@ -61,6 +62,12 @@ export const UnreadBadge = ({
 
   return (
     <View
+      accessible
+      accessibilityLabel={
+        isDigit || isNumeric
+          ? t('common.newItems', { count: Number(text) })
+          : String(text)
+      }
       style={[
         {
           minWidth: metrics.size,
@@ -90,11 +97,6 @@ export const UnreadBadge = ({
         ]}
       >
         {text}
-        {isDigit && (
-          <VisuallyHidden>
-            {t('common.newItems', { count: Number(text) })}
-          </VisuallyHidden>
-        )}
       </Text>
     </View>
   );

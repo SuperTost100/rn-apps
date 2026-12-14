@@ -43,6 +43,7 @@ import { AttachMenu } from '../components/TicketReplyBar';
 import { useAttachmentPicker } from '../hooks/useAttachmentPicker';
 
 type Props = NativeStackScreenProps<ServiceStackParamList, 'CreateTicket'>;
+const DESCRIPTION_MAX_LENGTH = 128;
 
 type Field = 'topic' | 'subtopic' | 'subject' | 'message';
 type Errors = Partial<Record<Field, string>>;
@@ -83,6 +84,14 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
   const searchTerm = useDebounceValue(subject, 400);
   const faqsQuery = useSearchTicketFaqs(searchTerm);
   const faqs = searchTerm.trim().length >= 3 ? (faqsQuery.data ?? []) : [];
+
+  // Each field opens once the one before it is filled: subject after the
+  // subtopic, message and attachment after the subject
+  const hasSubtopic = !!subtopicId;
+  const hasSubject = !!subject.trim();
+  const remainingCharacters = DESCRIPTION_MAX_LENGTH - message.length;
+  const waitingLabel = (label: string, ready: boolean) =>
+    ready ? label : [label, t('common.disabledPreviousValue')].join(', ');
 
   const subtopics = useMemo(
     () => topics.find(tp => tp.id.toString() === topicId)?.subtopics ?? [],
@@ -261,6 +270,11 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
         variant="boxed"
         inputRef={subjectRef}
         label={t('createTicketScreen.subject')}
+        accessibilityLabel={waitingLabel(
+          t('createTicketScreen.subject'),
+          hasSubtopic,
+        )}
+        editable={hasSubtopic}
         placeholder={t('createTicketScreen.subjectPlaceholder')}
         hint={t('createTicketScreen.subjectHint')}
         error={errors.subject}
@@ -282,10 +296,19 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
         variant="boxed"
         inputRef={messageRef}
         label={t('createTicketScreen.message')}
+        accessibilityLabel={waitingLabel(
+          t('createTicketScreen.message'),
+          hasSubject,
+        )}
+        editable={hasSubject}
+        hint={t('createTicketScreen.remainingCharacters', {
+          count: remainingCharacters,
+        })}
         error={errors.message}
         autoCapitalize="sentences"
         multiline
         numberOfLines={6}
+        maxLength={DESCRIPTION_MAX_LENGTH}
         inputStyle={styles.message}
         value={message}
         onChangeText={text => {
@@ -293,28 +316,30 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
           clearError('message');
         }}
       />
-      <View style={styles.attachment}>
-        {attachment ? (
-          <AttachmentChip
-            attachment={attachment}
-            showSize
-            onClearAttachment={() => setAttachment(undefined)}
-          />
-        ) : (
-          <AttachMenu onPick={pickAttachment}>
-            <CtaButton
-              absolute={false}
-              variant="outlined"
-              containerStyle={styles.noPadding}
-              title={t('createTicketScreen.attach')}
-              hint={undefined}
-              icon={faPaperclip}
-              accessibilityHint={t('createTicketScreen.attachHint')}
-              action={() => {}}
+      {hasSubject && (
+        <View style={styles.attachment}>
+          {attachment ? (
+            <AttachmentChip
+              attachment={attachment}
+              showSize
+              onClearAttachment={() => setAttachment(undefined)}
             />
-          </AttachMenu>
-        )}
-      </View>
+          ) : (
+            <AttachMenu onPick={pickAttachment}>
+              <CtaButton
+                absolute={false}
+                variant="outlined"
+                containerStyle={styles.noPadding}
+                title={t('createTicketScreen.attach')}
+                hint={undefined}
+                icon={faPaperclip}
+                accessibilityHint={t('createTicketScreen.attachHint')}
+                action={() => {}}
+              />
+            </AttachMenu>
+          )}
+        </View>
+      )}
 
       {failure && (
         <InfoMessage variant="error" style={styles.failure}>

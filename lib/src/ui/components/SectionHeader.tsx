@@ -1,4 +1,4 @@
-import { ReactElement } from 'react';
+import { ReactElement, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   StyleProp,
@@ -13,6 +13,7 @@ import { Props as FAProps } from '@fortawesome/react-native-fontawesome';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
+import { hideFromScreenReader } from '../../core/accessibility/hideFromScreenReader';
 import { To } from '../../core/utils/resolveLinkTo';
 import { useStylesheet } from '../hooks/useStylesheet';
 import { useTextScale } from '../hooks/useTextScale';
@@ -31,7 +32,9 @@ interface Props {
   linkToMoreCount?: number;
   separator?: boolean;
   accessible?: boolean;
-  accessibilityLabel?: string | undefined;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  accessibilityState?: TouchableOpacityProps['accessibilityState'];
   linkTo?: To<any>;
   trailingItem?: ReactElement;
   trailingIcon?: Pick<FAProps, 'size' | 'icon' | 'color'> &
@@ -49,7 +52,9 @@ export const SectionHeader = ({
   subtitle,
   subtitleStyle,
   ellipsizeTitle = true,
-  accessibilityLabel = undefined,
+  accessibilityLabel,
+  accessibilityHint,
+  accessibilityState,
   linkTo,
   accessible = true,
   linkToMoreCount,
@@ -69,6 +74,11 @@ export const SectionHeader = ({
       }
     : {};
 
+  const label = useMemo(
+    () => accessibilityLabel ?? [title, subtitle].filter(Boolean).join(', '),
+    [accessibilityLabel, title, subtitle],
+  );
+
   const goToLink = () => {
     if (!linkTo) return;
     if (typeof linkTo === 'string') {
@@ -85,9 +95,23 @@ export const SectionHeader = ({
         : '')
     : undefined;
 
-  // A trailing icon is a button of its own: grouping it into the header
-  // would hide it from screen readers, so the title alone is the header
-  const groupTitle = accessible && !trailingIcon;
+  // A trailing icon with an action is a button of its own: grouping it into
+  // the header would hide it from screen readers, so the title alone is the
+  // header. Without an action the icon is decorative and stays silent
+  const hasInteractiveTrailing = !!trailingIcon?.onPress;
+  const groupTitle = accessible && !hasInteractiveTrailing;
+
+  const icon = trailingIcon && (
+    <IconButton
+      {...{
+        size: isLarge ? 24 : 16,
+        accessibilityLabel:
+          trailingIcon.accessibilityLabel ??
+          t('sectionHeader.moreInfo', { title }),
+        ...trailingIcon,
+      }}
+    />
+  );
 
   return (
     <View style={styles.container}>
@@ -95,31 +119,36 @@ export const SectionHeader = ({
         style={[styles.titleContainer, isLarge && styles.titleContainerLarge]}
         accessible={groupTitle}
         accessibilityRole={groupTitle ? 'header' : undefined}
-        accessibilityLabel={groupTitle ? accessibilityLabel : undefined}
+        accessibilityLabel={groupTitle ? label : undefined}
       >
         {separator && <Separator />}
         <View style={styles.innerTitleContainer}>
           <Text
             variant="heading"
             style={[styles.title, titleStyle]}
+            accessible={groupTitle ? undefined : accessible}
             accessibilityRole={groupTitle ? undefined : 'header'}
-            accessibilityLabel={groupTitle ? undefined : accessibilityLabel}
+            accessibilityLabel={groupTitle ? undefined : label}
             keepWords
             {...ellipsis}
           >
             {title}
           </Text>
-          {trailingIcon && (
-            <IconButton
-              {...{
-                size: isLarge ? 24 : 16,
-                ...trailingIcon,
-              }}
-            />
-          )}
+          {icon &&
+            (hasInteractiveTrailing ? (
+              icon
+            ) : (
+              <View {...hideFromScreenReader}>{icon}</View>
+            ))}
         </View>
         {subtitle && (
-          <Text variant="secondaryText" style={subtitleStyle} {...ellipsis}>
+          <Text
+            variant="secondaryText"
+            style={subtitleStyle}
+            // Read with the title
+            accessible={groupTitle ? undefined : false}
+            {...ellipsis}
+          >
             {subtitle}
           </Text>
         )}
@@ -129,6 +158,8 @@ export const SectionHeader = ({
         <TextButton
           onPress={goToLink}
           accessibilityLabel={linkLabel}
+          accessibilityHint={accessibilityHint ?? t('common.tapToNavigate')}
+          accessibilityState={accessibilityState}
           style={styles.link}
         >
           {linkLabel}

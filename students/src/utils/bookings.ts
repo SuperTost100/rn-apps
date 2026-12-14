@@ -1,5 +1,14 @@
 import { APP_TIMEZONE } from '@polito/lib/core';
-import { OutlineIconName, StatusChipTone, Theme } from '@polito/lib/ui';
+import {
+  OutlineIconName,
+  StatusChipTone,
+  Theme,
+  faSeat,
+  faSeatCheck,
+  faSeatClock,
+  faSeatFull,
+  faSeatOutline,
+} from '@polito/lib/ui';
 import { Booking, BookingTopic } from '@polito/student-api-client';
 
 import { inRange } from 'lodash';
@@ -58,6 +67,24 @@ export const getSlotStatus = (item: BookingCalendarEvent): SlotStatus => {
   if (isSlotBookable(item)) return 'available';
   if (isSlotFull(item)) return 'full';
   return 'notAvailable';
+};
+
+/** A glyph per state, so a slot's state never rests on colour alone */
+export const getBookingSlotIcon = (item: BookingCalendarEvent) => {
+  switch (getSlotStatus(item)) {
+    case 'booked':
+      return faSeatCheck;
+    case 'available':
+      return faSeat;
+    case 'concluded':
+      return faSeatOutline;
+    case 'full':
+      return faSeatFull;
+    default:
+      return item.start > DateTime.now().setZone(APP_TIMEZONE)
+        ? faSeatClock
+        : faSeatFull;
+  }
 };
 
 /** The order of the legend, and the tone of each state */

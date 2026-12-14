@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { ListItem, ListItemProps } from './ListItem';
@@ -22,14 +23,27 @@ export const SwitchListItem = ({
   accessibilityLabel,
   ...rest
 }: Props) => {
-  const toggle = () => onChange?.(!value);
+  // Flips at once, so screen readers read the new state even before the
+  // parent's value comes back
+  const [checked, setChecked] = useState(value ?? false);
+
+  useEffect(() => {
+    setChecked(value ?? false);
+  }, [value]);
+
+  const toggle = () => {
+    const next = !checked;
+    setChecked(next);
+    onChange?.(next);
+  };
+
   return (
     <ListItem
       title={title}
       subtitle={subtitle}
       onPress={toggle}
       accessibilityRole="switch"
-      accessibilityState={{ checked: !!value, disabled: !!disabled }}
+      accessibilityState={{ checked, disabled: !!disabled }}
       accessibilityLabel={
         accessibilityLabel ??
         [title, typeof subtitle === 'string' ? subtitle : undefined]
@@ -43,11 +57,7 @@ export const SwitchListItem = ({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <Switch
-            value={value ?? false}
-            disabled={disabled}
-            onValueChange={toggle}
-          />
+          <Switch value={checked} disabled={disabled} onValueChange={toggle} />
         </View>
       }
       disabled={disabled}

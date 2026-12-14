@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
-import { getHtmlTextContent } from '@polito/lib/core';
+import { getHtmlTextContent, useAccessibility } from '@polito/lib/core';
 import {
   BottomBarSpacer,
   Icon,
@@ -32,6 +32,7 @@ type Props = NativeStackScreenProps<ServiceStackParamList, 'BookingTopic'>;
 export const BookingTopicScreen = ({ navigation }: Props) => {
   const topicsQuery = useGetBookingTopics();
   const { t } = useTranslation();
+  const { buildCompositeListLabel } = useAccessibility();
   const { colors } = useTheme();
   const styles = useStylesheet(createStyles);
   const [expanded, setExpanded] = useState<string>();
@@ -67,6 +68,9 @@ export const BookingTopicScreen = ({ navigation }: Props) => {
           leadingItem={leading}
           disabled={closed}
           isAction={!closed}
+          accessibilityHint={
+            closed ? undefined : t('bookingTopicScreen.selectTopicHint')
+          }
           onPress={() => onSelectTopic(topic.id, title)}
         />,
       );
@@ -95,7 +99,7 @@ export const BookingTopicScreen = ({ navigation }: Props) => {
       />,
     );
     if (!isExpanded) return;
-    topic.subtopics.forEach(subtopic => {
+    topic.subtopics.forEach((subtopic, index) => {
       const subTitle = getHtmlTextContent(subtopic.title);
       const closed = !subtopic.isEnabled;
       rows.push(
@@ -107,6 +111,14 @@ export const BookingTopicScreen = ({ navigation }: Props) => {
           leadingItem={<View style={styles.indent} />}
           disabled={closed}
           isAction={!closed}
+          accessibilityLabel={buildCompositeListLabel(
+            [subTitle, closed && closedText],
+            index,
+            topic.subtopics.length,
+          )}
+          accessibilityHint={
+            closed ? undefined : t('bookingTopicScreen.selectTopicHint')
+          }
           onPress={() => onSelectTopic(subtopic.id, subTitle)}
         />,
       );

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 
 import { faSearch } from '@fortawesome/free-solid-svg-icons';
 import { useRoute } from '@react-navigation/native';
@@ -84,7 +84,18 @@ export const ContactsScreen = ({
     </>
   );
 
-  const people = peopleQuery.data ?? [];
+  const results = peopleQuery.data;
+  const people = results ?? [];
+
+  // Says how many people matched, or that none did, once the search settles
+  useEffect(() => {
+    if (!results) return;
+    AccessibilityInfo.announceForAccessibility(
+      results.length > 0
+        ? `${t('contactsScreen.resultFound')} ${results.length} ${t('contactsScreen.resultFoundRes')}`
+        : t('contactsScreen.noResultsFound'),
+    );
+  }, [results, t]);
 
   return (
     <>
@@ -93,6 +104,7 @@ export const ContactsScreen = ({
           autoFocus={autoFocus}
           autoCorrect={false}
           leadingIcon={faSearch}
+          accessibilityRole="search"
           value={search}
           onChangeText={setSearch}
           onFocus={() => setIsSearchFocused(true)}
@@ -100,9 +112,13 @@ export const ContactsScreen = ({
           containerStyle={styles.textField}
           label={t('contactsScreen.search')}
           editable={!isInputDisabled}
+          accessibilityLabel={t('contactsScreen.searchPlaceholder')}
           accessibilityHint={
-            isInputDisabled ? t('states.needsConnection') : undefined
+            isInputDisabled
+              ? t('states.needsConnection')
+              : t('common.searchSuggestionsHint')
           }
+          accessibilityState={{ disabled: isInputDisabled }}
           isClearable={!!search}
           onClear={() => setSearch('')}
           onClearLabel={t('contactsScreen.clearSearch')}
@@ -120,21 +136,21 @@ export const ContactsScreen = ({
           contentContainerStyle={styles.results}
           keyboardShouldPersistTaps="handled"
         >
-          <View accessibilityLiveRegion="polite">
-            {peopleStates.status === 'ready' && people.length > 0 && (
-              <Text
-                variant="secondaryText"
-                style={styles.status}
-                accessibilityRole="text"
-              >
-                {t('serviceInfo.contacts.matches', {
-                  count: people.length,
-                  search: debounceSearch,
-                })}
-              </Text>
-            )}
-          </View>
+          {peopleStates.status === 'ready' && people.length > 0 && (
+            <Text
+              variant="secondaryText"
+              style={styles.status}
+              accessibilityRole="text"
+            >
+              {t('serviceInfo.contacts.matches', {
+                count: people.length,
+                search: debounceSearch,
+              })}
+            </Text>
+          )}
           <OverviewList
+            accessibilityRole="list"
+            accessibilityLabel={`${t('contactsScreen.searchResults')} - ${people.length} ${t('contactsScreen.contactsFound')}`}
             states={peopleStates}
             skeleton={{ count: 4, leading: 'avatar' }}
             emptyState={{

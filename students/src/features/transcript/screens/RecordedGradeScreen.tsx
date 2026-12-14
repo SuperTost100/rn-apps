@@ -117,6 +117,7 @@ export const RecordedGradeScreen = ({ navigation, route }: Props) => {
               leadingItem={<Icon icon={faFlagCheckered} size={20} />}
               title={`+${grade.onTimeExamPoints}`}
               subtitle={t('recordedGradeScreen.titleOnTimePoint')}
+              accessibilityLabel={`${t('recordedGradeScreen.titleOnTimePoint')}: +${grade.onTimeExamPoints}`}
               onPress={showOnTimeHelp}
               isAction
             />

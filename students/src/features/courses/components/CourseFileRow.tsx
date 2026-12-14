@@ -338,6 +338,17 @@ export const CourseFileRow = memo(
         onLongPress={
           !isSelecting && onLongPress ? () => onLongPress(file.id) : undefined
         }
+        // Screen readers reach the long press through an action
+        accessibilityActions={
+          !isSelecting && onLongPress
+            ? [{ name: 'longpress', label: t('course.files.select') }]
+            : undefined
+        }
+        onAccessibilityAction={event => {
+          if (event.nativeEvent.actionName === 'longpress' && onLongPress) {
+            onLongPress(file.id);
+          }
+        }}
         disabled={!isSelecting && needsConnection}
         selected={isSelecting ? selected : undefined}
         accessibilityRole={isSelecting ? 'checkbox' : 'button'}

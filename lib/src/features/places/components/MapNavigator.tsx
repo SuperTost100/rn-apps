@@ -380,22 +380,29 @@ const MapNavigator = ({
             }
           >
             <HeaderBackContext.Provider value={headerBackValue}>
-              <MapView
-                onPress={() => {
-                  if (isLarge) {
-                    setSelectedId('');
-                  }
-                }}
-                ref={mapRef}
+              {/* The map is visual only, so screen readers skip it */}
+              <View
                 style={[GlobalStyles.grow, rotating && { opacity: 0 }]}
-                {...mapDefaultOptions}
-                {...mapOptions}
+                accessibilityElementsHidden={true}
+                importantForAccessibility="no-hide-descendants"
               >
-                <BackgroundLayer id="background" />
-                <Camera ref={cameraRef} {...cameraOptions} />
-                {MapDefaultContent && <MapDefaultContent />}
-                {MapContent && <MapContent />}
-              </MapView>
+                <MapView
+                  onPress={() => {
+                    if (isLarge) {
+                      setSelectedId('');
+                    }
+                  }}
+                  ref={mapRef}
+                  style={GlobalStyles.grow}
+                  {...mapDefaultOptions}
+                  {...mapOptions}
+                >
+                  <BackgroundLayer id="background" />
+                  <Camera ref={cameraRef} {...cameraOptions} />
+                  {MapDefaultContent && <MapDefaultContent />}
+                  {MapContent && <MapContent />}
+                </MapView>
+              </View>
 
               <MapNavigatorContext.Provider value={mapContextValue}>
                 {!rotating ? (

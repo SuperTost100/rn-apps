@@ -1,7 +1,9 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  AccessibilityInfo,
   PixelRatio,
+  Pressable,
   ScrollView,
   StyleSheet,
   TouchableHighlight,
@@ -17,6 +19,9 @@ import {
 import { faArrowsRotate } from '@fortawesome/free-solid-svg-icons';
 import {
   APP_TIMEZONE,
+  useAccessibility,
+  useAccessibilityFocusOnScreenFocus,
+  useAnnounceLoading,
   usePreferencesContext,
   useQueryStates,
   useQuietQueryErrors,
@@ -93,8 +98,9 @@ type ExamOrDeadline =
 
 export const TeachingScreen = ({ navigation }: Props) => {
   const { t } = useTranslation();
-  // Tapping the active tab again scrolls back to the top
-  const scrollRef = useRef<ScrollView>(null);
+  // Screen readers start on the page when it opens; tapping the active tab
+  // again scrolls back to the top
+  const scrollRef = useAccessibilityFocusOnScreenFocus<ScrollView>();
   useScrollToTop(scrollRef);
   const styles = useStylesheet(createStyles);
   const { courses: coursePreferences } =
@@ -103,6 +109,9 @@ export const TeachingScreen = ({ navigation }: Props) => {
   const coursesQuery = useGetCourses();
   const examsQuery = useGetExams();
   const studentQuery = useGetStudent();
+  useAnnounceLoading(
+    coursesQuery.isLoading || examsQuery.isLoading || studentQuery.isLoading,
+  );
   const eventAdmissionsQuery = useGetEventAdmissions();
   const mondays = useMemo(deadlineMondays, []);
   const deadlinesQueries = useGetDeadlineWeeks(mondays);
@@ -203,6 +212,36 @@ export const TeachingScreen = ({ navigation }: Props) => {
     [exams, deadlines],
   );
 
+  // The section titles with how many rows they show and how many are not
+  // shown here
+  const sectionLabel = (
+    title: string,
+    total: string,
+    notShown: number,
+    notShownKey: string,
+  ) =>
+    [
+      title,
+      total,
+      notShown > 0
+        ? `${t('common.and')} ${t(notShownKey, { total: notShown })}`
+        : undefined,
+    ]
+      .filter(Boolean)
+      .join('. ');
+  const coursesSectionLabel = sectionLabel(
+    t('coursesScreen.title'),
+    t('coursesScreen.total', { total: courses.length }),
+    (coursesQuery.data?.length ?? 0) - courses.length,
+    'coursesScreen.totalNotVisible',
+  );
+  const examsSectionLabel = sectionLabel(
+    t('teachingScreen.examsTitle'),
+    t('examsScreen.total', { total: exams.length }),
+    (examsQuery.data?.length ?? 0) - exams.length,
+    'examsScreen.totalNotVisible',
+  );
+
   const coursesStates = useQueryStates(coursesQuery);
   const examsStates = useQueryStates([examsQuery, coursesQuery], {
     isEmpty: () => examsAndDeadlines.length === 0,
@@ -270,6 +309,7 @@ export const TeachingScreen = ({ navigation }: Props) => {
             <SurveysRow />
             <Section>
               <SectionHeader
+                accessibilityLabel={coursesSectionLabel}
                 title={t('coursesScreen.title')}
                 linkTo={{ screen: 'Courses' }}
                 linkToMoreCount={hiddenCoursesCount}
@@ -288,7 +328,7 @@ export const TeachingScreen = ({ navigation }: Props) => {
                 }
                 errorState={{ title: t('states.courses.failedTitle') }}
               >
-                {courses.map(course => (
+                {courses.map((course, index) => (
                   <CourseListItem
                     key={course.shortcode + '' + course.id}
                     course={course}
@@ -296,12 +336,15 @@ export const TeachingScreen = ({ navigation }: Props) => {
                       course.id,
                       course.previousEditions,
                     )}
+                    index={index}
+                    total={courses.length}
                   />
                 ))}
               </OverviewList>
             </Section>
             <Section>
               <SectionHeader
+                accessibilityLabel={examsSectionLabel}
                 title={t('teachingScreen.examsTitle')}
                 linkTo={{ screen: 'Exams' }}
                 linkToMoreCount={
@@ -320,16 +363,20 @@ export const TeachingScreen = ({ navigation }: Props) => {
                 }}
                 errorState={{ title: t('states.exams.failedTitle') }}
               >
-                {examsAndDeadlines.map(entry =>
+                {examsAndDeadlines.map((entry, index) =>
                   entry.kind === 'exam' ? (
                     <ExamListItem
                       key={`${entry.exam.id}` + entry.exam.moduleNumber}
                       exam={entry.exam}
+                      index={index}
+                      total={examsAndDeadlines.length}
                     />
                   ) : (
                     <DeadlineRow
                       key={`deadline-${entry.deadline.id}`}
                       deadline={entry.deadline}
+                      index={index}
+                      total={examsAndDeadlines.length}
                     />
                   ),
                 )}
@@ -436,8 +483,18 @@ const SurveysRow = () => {
 };
 
 /** A deadline among the exams: a neutral tile, the day and a "Deadline" chip */
-const DeadlineRow = ({ deadline }: { deadline: Deadline }) => {
+const DeadlineRow = ({
+  deadline,
+  index,
+  total,
+}: {
+  deadline: Deadline;
+  /** The row's place among the exams and deadlines */
+  index: number;
+  total: number;
+}) => {
   const { t } = useTranslation();
+  const { buildCompositeListLabel } = useAccessibility();
   const styles = useStylesheet(createStyles);
   const { colors } = useTheme();
   const { language } = usePreferencesContext<AppPreferences>();
@@ -482,6 +539,12 @@ const DeadlineRow = ({ deadline }: { deadline: Deadline }) => {
       chip={<StatusChip label={chip} tone="neutral" />}
       chipLabel={chip}
       showChevron={false}
+      accessibilityLabel={buildCompositeListLabel(
+        [deadline.name, subtitle, chip],
+        index,
+        total,
+      )}
+      accessibilityHint={t('common.tapToNavigate')}
       onPress={() => navigation.navigate('Deadline', { item })}
     />
   );
@@ -546,6 +609,7 @@ const TranscriptCard = ({ onPress }: { onPress: () => void }) => {
         underlayColor={colors.touchableHighlight}
         accessibilityRole="button"
         accessibilityLabel={label}
+        accessibilityHint={t('common.tapToNavigate')}
       >
         <View style={[styles.transcript, isLarge && styles.transcriptLarge]}>
           <View style={styles.averages}>
@@ -610,22 +674,30 @@ const HideGrades = () => {
   const label = hideGrades ? t('common.show') : t('common.hide');
   const icon = hideGrades ? faEye : faEyeSlash;
 
-  const onHide = (value: boolean) => updatePreference('hideGrades', value);
+  const onHide = (value: boolean) => {
+    updatePreference('hideGrades', value);
+    const message = value
+      ? 'coursesScreen.hiddenCredits'
+      : 'coursesScreen.visibleCredits';
+    setTimeout(() => {
+      AccessibilityInfo.announceForAccessibility(t(message));
+    }, 500);
+  };
 
   return (
-    <View
+    <Pressable
       style={styles.hideGradesSwitch}
-      accessibilityLabel={`${label}. ${t(
-        `common.activeStatus.${!!hideGrades}`,
-      )} `}
-      accessibilityRole="switch"
+      hitSlop={8}
+      onPress={() => onHide(!hideGrades)}
       accessible={true}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={t('common.tapToToggle')}
+      accessibilityState={{ checked: !!hideGrades }}
     >
       <Icon icon={icon} color={colors.link} />
-      <Text variant="link" onPress={() => onHide(!hideGrades)}>
-        {label}
-      </Text>
-    </View>
+      <Text variant="link">{label}</Text>
+    </Pressable>
   );
 };
 

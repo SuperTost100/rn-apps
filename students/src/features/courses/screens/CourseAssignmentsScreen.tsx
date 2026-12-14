@@ -1,8 +1,15 @@
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { faUpload } from '@fortawesome/free-solid-svg-icons';
-import { useOfflineDisabled, useQueryStates } from '@polito/lib/core';
+import {
+  useAccessibility,
+  useAccessibilityFocusOnScreenFocus,
+  useAnnounceLoading,
+  useOfflineDisabled,
+  useQueryStates,
+} from '@polito/lib/core';
 import {
   BottomBarSpacer,
   Card,
@@ -14,6 +21,7 @@ import {
   useStylesheet,
 } from '@polito/lib/ui';
 import { MaterialTopTabScreenProps } from '@react-navigation/material-top-tabs';
+import { useFocusEffect } from '@react-navigation/native';
 
 import { useGetCourseAssignments } from '../../../core/queries/courseHooks';
 import { CourseAssignmentListItem } from '../components/CourseAssignmentListItem';
@@ -31,10 +39,13 @@ type Props = MaterialTopTabScreenProps<
  * covers a row
  */
 export const CourseAssignmentsScreen = ({ navigation }: Props) => {
+  const screenRef = useAccessibilityFocusOnScreenFocus<ScrollView>();
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const courseId = useCourseContext();
   const assignmentsQuery = useGetCourseAssignments(courseId);
+  useAnnounceLoading(assignmentsQuery.isLoading);
+  const { getListAccessibilityProps, announceIfEnabled } = useAccessibility();
   // Uploading and opening a handed-in file need the network
   const isDisabled = useOfflineDisabled();
   const states = useQueryStates(assignmentsQuery);
@@ -42,9 +53,23 @@ export const CourseAssignmentsScreen = ({ navigation }: Props) => {
     (a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime(),
   );
   const canUpload = states.status === 'ready' || states.status === 'empty';
+  const isEmpty = states.status === 'empty';
+
+  // Tell screen reader users the tab is empty when they open it
+  useFocusEffect(
+    useCallback(() => {
+      if (!isEmpty) return;
+      const timeout = setTimeout(
+        () => announceIfEnabled(t('states.assignments.emptyTitle')),
+        500,
+      );
+      return () => clearTimeout(timeout);
+    }, [isEmpty, t, announceIfEnabled]),
+  );
 
   return (
     <ScrollView
+      ref={screenRef}
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={<RefreshControl manual queries={[assignmentsQuery]} />}
     >
@@ -65,12 +90,19 @@ export const CourseAssignmentsScreen = ({ navigation }: Props) => {
           }}
           errorState={{ title: t('states.assignments.failedTitle') }}
         >
-          <Card>
+          <Card
+            {...getListAccessibilityProps(
+              t('courseAssignmentsTab.title'),
+              assignments.length,
+            )}
+          >
             <List>
-              {assignments.map(assignment => (
+              {assignments.map((assignment, index) => (
                 <CourseAssignmentListItem
                   key={assignment.id}
                   item={assignment}
+                  index={index}
+                  total={assignments.length}
                   disabled={isDisabled}
                 />
               ))}

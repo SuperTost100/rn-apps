@@ -292,18 +292,20 @@ const BookedStudentsRow = ({ exam }: { exam: Exam }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const total = exam.bookedCount + exam.availableCount;
+  const value =
+    exam.availableCount === UNLIMITED_PLACES
+      ? `${exam.bookedCount}`
+      : t('examScreen.bookedStudentsValue', {
+          booked: exam.bookedCount,
+          total,
+        });
   return (
     <ListItem
       leadingItem={<Icon icon={faUsers} size={22} color={colors.prose} />}
-      title={
-        exam.availableCount === UNLIMITED_PLACES
-          ? `${exam.bookedCount}`
-          : t('examScreen.bookedStudentsValue', {
-              booked: exam.bookedCount,
-              total,
-            })
-      }
+      title={value}
       subtitle={t('examScreen.bookedCount')}
+      // What the number counts, then the number
+      accessibilityLabel={`${t('examScreen.bookedCount')}, ${value}`}
     />
   );
 };

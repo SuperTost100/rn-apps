@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useIsOnline } from '@polito/lib/core';
 import { useGetPerson } from '@polito/lib/features/people';
@@ -55,6 +55,10 @@ export const ExamRequestScreen = ({ route, navigation }: Props) => {
     if (!exam) return;
     if (!reason.trim()) {
       setShowError(true);
+      // The error under the field is read only with the field: say it now
+      AccessibilityInfo.announceForAccessibility(
+        t('examRequestScreen.reasonError'),
+      );
       return;
     }
     setFailure(undefined);

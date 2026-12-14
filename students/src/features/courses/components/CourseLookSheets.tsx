@@ -22,6 +22,21 @@ export const iconLabel = (key: string) =>
     .toLowerCase()
     .replace(/^./, c => c.toUpperCase());
 
+/** The icon's name in the app language, e.g. "Libro aperto" */
+export const useIconLabel = () => {
+  const { t } = useTranslation();
+  return (key: string) => {
+    const icon = courseIcons[key];
+    const name =
+      icon && typeof icon === 'object' && 'iconName' in icon
+        ? icon.iconName
+        : undefined;
+    return name
+      ? t(`icons.${name}`, { defaultValue: iconLabel(key) })
+      : iconLabel(key);
+  };
+};
+
 /** The name of a course colour, or "Custom colour" for one outside the list */
 export const useColourName = () => {
   const { t } = useTranslation();
@@ -131,6 +146,7 @@ export const CourseIconSheet = ({
 }: IconProps) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
+  const iconName = useIconLabel();
   return (
     <BottomModal visible={visible} onClose={onClose}>
       <ModalContent title={t('course.settings.iconTitle')} close={onClose}>
@@ -148,7 +164,7 @@ export const CourseIconSheet = ({
                 onPress={() => onPick(key)}
                 accessibilityRole="radio"
                 accessibilityState={{ checked }}
-                accessibilityLabel={iconLabel(key)}
+                accessibilityLabel={iconName(key)}
               >
                 <CourseTile color={color} icon={key} />
               </TouchableOpacity>

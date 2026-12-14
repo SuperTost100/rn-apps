@@ -213,7 +213,11 @@ export const ExamBookingPanel = ({
     <TextButton
       onPress={() => navigation.navigate('ExamReschedule', { id: exam.id })}
       disabled={!isOnline || busy}
-      accessibilityHint={!isOnline ? t('states.needsConnection') : undefined}
+      accessibilityHint={
+        !isOnline
+          ? t('states.needsConnection')
+          : t('examRescheduleScreen.ctaRequestHint')
+      }
       style={styles.link}
     >
       {t('examScreen.requestDifferentDate')}
@@ -278,6 +282,9 @@ export const ExamBookingPanel = ({
             action={onBook}
             loading={book.isPending}
             disabled={!isOnline || cancel.isPending}
+            accessibilityHint={
+              isOnline ? t('examScreen.ctaBookHint') : undefined
+            }
           />
           {dateChangeLink && <View style={styles.links}>{dateChangeLink}</View>}
           {dateChangeNote}
@@ -309,6 +316,9 @@ export const ExamBookingPanel = ({
               onPress={onCancel}
               loading={cancel.isPending}
               disabled={!isOnline || book.isPending}
+              accessibilityHint={
+                isOnline ? t('examScreen.ctaCancelHint') : undefined
+              }
               style={styles.link}
             >
               {isOnline
@@ -336,6 +346,9 @@ export const ExamBookingPanel = ({
             }
             action={() => navigation.navigate('ExamRequest', { id: exam.id })}
             disabled={!isOnline}
+            accessibilityHint={
+              isOnline ? t('examScreen.ctaRequestHint') : undefined
+            }
           />
         </>
       );

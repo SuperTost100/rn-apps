@@ -104,7 +104,7 @@ export const PersonScreen = ({
   const personQuery = useGetPerson(id);
   const { peoplePreferred = [], updatePreference } =
     usePreferencesContext<PeoplePreferences>();
-  const { accessibilityListLabel } = useAccessibility();
+  const { buildCompositeListLabel } = useAccessibility();
   const openInAppLink = useOpenInAppLink();
   const person = personQuery.data;
   const isPreferred = person
@@ -146,9 +146,13 @@ export const PersonScreen = ({
         leadingItem={icon('phone')}
         title={number}
         subtitle={t('common.phone')}
-        accessibilityLabel={t('serviceInfo.person.call', {
-          number: phoneNumber.full,
-        })}
+        accessibilityRole="button"
+        accessibilityLabel={buildCompositeListLabel(
+          [`${t('personScreen.call')} ${number}`],
+          index,
+          phoneNumbers.length,
+        )}
+        accessibilityHint={t('personScreen.callHint')}
         onPress={() => Linking.openURL(`tel:${phoneNumber.full}`)}
       />
     );
@@ -166,10 +170,13 @@ export const PersonScreen = ({
         title={course.name}
         subtitle={subtitle}
         isAction
-        accessibilityLabel={`${accessibilityListLabel(
+        accessibilityRole="button"
+        accessibilityLabel={buildCompositeListLabel(
+          [course.name, subtitle],
           index,
           courses.length,
-        )} ${course.name}, ${subtitle}`}
+        )}
+        accessibilityHint={t('common.tapToNavigate')}
         linkTo={{
           screen: 'DegreeCourse',
           params: {
@@ -229,8 +236,23 @@ export const PersonScreen = ({
             !!person.email ||
             !!person.profileUrl) && (
             <Section style={styles.firstSection}>
-              <SectionHeader title={t('personScreen.contacts')} />
-              <OverviewList>
+              <SectionHeader
+                title={t('personScreen.contacts')}
+                accessibilityLabel={[
+                  t('personScreen.contacts'),
+                  [
+                    phoneNumbers.length
+                      ? `${phoneNumbers.length} ${t('common.phone')}`
+                      : undefined,
+                    person.email ? t('common.email') : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(', '),
+                ]
+                  .filter(Boolean)
+                  .join('. ')}
+              />
+              <OverviewList accessibilityRole="list">
                 {phoneNumbers.map(renderPhoneNumber)}
                 {!!person.email && (
                   <ListItem
@@ -239,9 +261,9 @@ export const PersonScreen = ({
                     title={emailForDisplay(person.email)}
                     titleProps={{ numberOfLines: 3 }}
                     subtitle={t('common.email')}
-                    accessibilityLabel={t('serviceInfo.person.write', {
-                      email: person.email,
-                    })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('personScreen.sentEmail')} ${person.email}`}
+                    accessibilityHint={t('personScreen.emailHint')}
                     onPress={() => Linking.openURL(`mailto:${person.email}`)}
                   />
                 )}
@@ -252,11 +274,10 @@ export const PersonScreen = ({
                     title={t('personScreen.moreInfo')}
                     subtitle={t('serviceInfo.person.profilePage')}
                     accessibilityRole="link"
-                    accessibilityLabel={t('serviceInfo.opensInBrowser', {
-                      label: `${t('personScreen.moreInfo')}, ${t(
-                        'serviceInfo.person.profilePage',
-                      )}`,
-                    })}
+                    accessibilityLabel={`${t('personScreen.moreInfo')}, ${t(
+                      'serviceInfo.person.profilePage',
+                    )}`}
+                    accessibilityHint={t('common.externalLink')}
                     onPress={() => openInAppLink(person.profileUrl)}
                   />
                 )}
@@ -272,7 +293,9 @@ export const PersonScreen = ({
                   { total: courses.length },
                 )}`}
               />
-              <OverviewList>{courses.map(renderCourse)}</OverviewList>
+              <OverviewList accessibilityRole="list">
+                {courses.map(renderCourse)}
+              </OverviewList>
             </Section>
           )}
         </>

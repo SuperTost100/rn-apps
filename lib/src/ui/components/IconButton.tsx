@@ -2,6 +2,7 @@ import { TouchableOpacity, TouchableOpacityProps } from 'react-native';
 
 import { Props as FAProps } from '@fortawesome/react-native-fontawesome';
 
+import { useKeyboardActivation } from '../hooks/useKeyboardActivation';
 import { useTheme } from '../hooks/useTheme';
 import { ActivityIndicator } from './ActivityIndicator';
 import { Icon } from './Icon';
@@ -59,6 +60,12 @@ export const IconButton = ({
   const slop = noPadding
     ? Math.max(0, (controls.touchTarget - iconSize) / 2)
     : 0;
+  const keyboardActivationProps = useKeyboardActivation({
+    onActivate: otherButtonProps.onPress as (() => void) | undefined,
+    disabled,
+    accessibilityActions: otherButtonProps.accessibilityActions,
+    onAccessibilityAction: otherButtonProps.onAccessibilityAction,
+  });
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -69,6 +76,7 @@ export const IconButton = ({
         right: adjustSpacing === 'right' ? padding : slop || undefined,
       }}
       {...otherButtonProps}
+      {...keyboardActivationProps}
       disabled={disabled}
       accessibilityState={{
         disabled,

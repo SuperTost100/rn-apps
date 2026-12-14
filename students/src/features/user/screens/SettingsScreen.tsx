@@ -419,6 +419,7 @@ export const SettingsScreen = () => {
               title={t('common.theme')}
               value={t(`theme.${colorScheme}`)}
               onPress={() => setSheet('theme')}
+              accessibilityHint={t('settingsScreen.openThemeMenu')}
             />
             <ValueRow
               icon="text"
@@ -447,6 +448,7 @@ export const SettingsScreen = () => {
               }
               disabled={isOffline}
               onPress={() => setSheet('language')}
+              accessibilityHint={t('settingsScreen.openLanguageMenu')}
             />
           </OverviewList>
         </View>
@@ -465,6 +467,7 @@ export const SettingsScreen = () => {
                 }
                 chipLabel={authenticator.state.label}
                 onPress={() => navigation.navigate('MfaSettings')}
+                accessibilityHint={t('common.tapToNavigate')}
               />
             )}
             {Platform.OS === 'android' && (
@@ -474,6 +477,7 @@ export const SettingsScreen = () => {
                 value={storage.value}
                 disabled={storage.isMoving}
                 onPress={() => setSheet('storage')}
+                accessibilityHint={t('settingsScreen.openStorageMenu')}
               />
             )}
             <RemoveFilesRow />

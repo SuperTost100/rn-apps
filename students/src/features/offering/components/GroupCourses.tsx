@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
 
 import { faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
 import { Icon, ListItem, useTheme } from '@polito/lib/ui';
@@ -35,9 +35,19 @@ export const GroupCourses = ({
         title={group.name}
         multilineTitle
         subtitle={count}
-        onPress={toggleExpand}
-        accessibilityLabel={`${group.name}, ${count}`}
+        onPress={() => {
+          toggleExpand();
+          setTimeout(() => {
+            AccessibilityInfo.announceForAccessibility(
+              t(`common.openedStatus.${!isExpanded}`),
+            );
+          }, 300);
+        }}
+        accessibilityLabel={`${group.name}, ${count}. ${t(
+          `common.openedStatus.${isExpanded}`,
+        )}`}
         accessibilityState={{ expanded: isExpanded }}
+        accessibilityHint={t('offeringScreen.expandCollapseHint')}
         containerStyle={{ paddingLeft: layout.cardPadding + indent }}
         trailingItem={
           <Icon

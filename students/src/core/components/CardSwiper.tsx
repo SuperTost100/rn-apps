@@ -1,10 +1,19 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  PropsWithChildren,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FlatList,
   Pressable,
   StyleSheet,
   View,
+  ViewProps,
   useWindowDimensions,
 } from 'react-native';
 import AnimatedDotsCarousel from 'react-native-animated-dots-carousel';
@@ -139,6 +148,7 @@ const SlideItem = memo(
 
     return (
       <Animated.View
+        accessible={false}
         style={[
           {
             width: cardLength,
@@ -210,6 +220,16 @@ const SlideItem = memo(
     );
   },
 );
+
+const CardCell = ({ children, ...props }: PropsWithChildren<ViewProps>) => (
+  <View {...props} accessible={false}>
+    {children}
+  </View>
+);
+
+const cellRendererProps: object = {
+  CellRendererComponent: CardCell,
+};
 
 export const CardSwiper = ({
   firstName,
@@ -383,6 +403,7 @@ export const CardSwiper = ({
           data={items}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
+          {...cellRendererProps}
           horizontal
           showsHorizontalScrollIndicator={false}
           snapToInterval={snapInterval}
@@ -414,6 +435,7 @@ export const CardSwiper = ({
         // the other card, and screen readers adjust it like a slider
         onPress={() => scrollToItem((currentPageIndex + 1) % items.length)}
         accessible={items.length > 1}
+        focusable={items.length > 1}
         accessibilityRole="adjustable"
         accessibilityLabel={t('profile.cards.label')}
         accessibilityValue={{

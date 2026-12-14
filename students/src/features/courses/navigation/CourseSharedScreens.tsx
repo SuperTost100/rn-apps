@@ -184,6 +184,7 @@ export const CourseSharedScreens = () => {
         getId={({ params }) => `${params.courseId}`}
         options={{
           title: t('course.settings.customColour'),
+          headerBackTitle: t('common.back'),
         }}
       />
     </>

@@ -39,6 +39,7 @@ export const SurveyListItem = ({
     .join(', ');
   return (
     <ListItem
+      accessibilityHint={t('surveysScreen.tapToOpenSurvey')}
       {...props}
       title={survey.title}
       subtitle={survey.subtitle ?? undefined}

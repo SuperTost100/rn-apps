@@ -58,6 +58,9 @@ export const AgendaPreferencesScreen = ({ navigation }: Props) => {
                       <SwitchListItem
                         key={`${course.shortcode}-${course.id}-${index}`}
                         title={course.name}
+                        accessibilityLabel={
+                          course.name ?? t('agendaPreferencesScreen.courseItem')
+                        }
                         disabled={!coursesPrefs[course.uniqueShortcode]}
                         value={
                           !coursesPrefs[course.uniqueShortcode]
@@ -98,6 +101,9 @@ export const AgendaPreferencesScreen = ({ navigation }: Props) => {
                   : t('agendaScreen.noHiddenEvents')
               }
               isAction
+              accessibilityRole="button"
+              accessibilityHint={t('agendaPreferencesScreen.hiddenEventsHint')}
+              accessibilityState={{ disabled: !hiddenCount }}
               onPress={() => {
                 navigation.navigate('HiddenEvents');
               }}

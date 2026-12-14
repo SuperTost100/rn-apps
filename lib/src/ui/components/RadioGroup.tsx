@@ -27,8 +27,8 @@ const RADIO_SIZE = 24;
 const DOT_SIZE = 10;
 
 /**
- * Rows with a radio at the end. Each row is a radio for screen readers,
- * with its checked state.
+ * Rows with a radio at the end. Screen readers read each row as a radio
+ * with its position and its selected state.
  */
 export const RadioGroup = <T,>({
   options,
@@ -46,17 +46,24 @@ export const RadioGroup = <T,>({
     <Col accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
       {options.map((radioDefinition, index) => {
         const isSelected = radioDefinition.value === value;
+        const positionLabel = t('common.elementCount', {
+          count: index + 1,
+          total: options.length,
+        });
 
         return (
           <ListItem
             key={index}
             onPress={() => setValue(radioDefinition.value)}
+            accessible
             accessibilityRole="radio"
-            accessibilityState={{ checked: isSelected }}
-            accessibilityLabel={radioDefinition.label}
+            accessibilityState={{ selected: isSelected }}
+            accessibilityLabel={`${positionLabel}. ${radioDefinition.label}`}
             titleProps={{ numberOfLines: 0 }}
             trailingItem={
               <View
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
                 style={[
                   styles.radio,
                   isSelected && styles.radioSelected,
@@ -71,7 +78,14 @@ export const RadioGroup = <T,>({
         );
       })}
       {hasError && (
-        <Row align="center" gap={1} style={styles.groupErrorFeedback}>
+        <Row
+          align="center"
+          gap={1}
+          style={styles.groupErrorFeedback}
+          accessible
+          accessibilityLiveRegion="assertive"
+          accessibilityRole="alert"
+        >
           <Icon
             icon={faCircleExclamation}
             size={14}

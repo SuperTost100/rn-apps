@@ -72,6 +72,7 @@ export const SSOScreen = ({
             absolute={false}
             title={t('ssoScreen.ssoLink')}
             action={onLoginPress}
+            accessibilityHint={t('common.tapToNavigate')}
             containerStyle={styles.button}
           />
           <TextButton
@@ -94,7 +95,11 @@ export const SSOScreen = ({
             loading={isLoading}
             containerStyle={styles.button}
           />
-          <TextButton onPress={onLoginPress} style={styles.link}>
+          <TextButton
+            onPress={onLoginPress}
+            accessibilityHint={t('common.tapToNavigate')}
+            style={styles.link}
+          >
             {t('ssoScreen.ssoLink')}
           </TextButton>
         </View>

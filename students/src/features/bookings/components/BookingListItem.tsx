@@ -68,6 +68,7 @@ export const BookingListItem = ({ booking, selected }: Props) => {
         </View>
       }
       linkTo={{ screen: 'Booking', params: { id: booking.id } }}
+      accessibilityHint={t('common.tapToNavigate')}
       accessibilityLabel={[
         title,
         t('bookings.whenLabel', { day, start, end }),

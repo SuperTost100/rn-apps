@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { ReactNode, isValidElement, memo } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 
 import { MaterialTopTabBarProps } from '@react-navigation/material-top-tabs';
@@ -7,6 +7,46 @@ import { useTheme } from '../hooks/useTheme';
 import { HeaderAccessory } from './HeaderAccessory';
 import { Tab } from './Tab';
 import { Tabs } from './Tabs';
+
+const resolveTabLabel = (
+  options: MaterialTopTabBarProps['descriptors'][string]['options'],
+  routeName: string,
+  focused: boolean,
+): string => {
+  if (typeof options.tabBarLabel === 'function') {
+    const rendered = options.tabBarLabel({
+      focused,
+      color: '',
+      children: typeof options.title === 'string' ? options.title : routeName,
+    });
+    if (typeof rendered === 'string') return rendered;
+  } else if (typeof options.tabBarLabel === 'string') {
+    return options.tabBarLabel;
+  }
+
+  if (typeof options.title === 'string') {
+    return options.title;
+  }
+
+  return routeName;
+};
+
+const resolveBadgeCount = (badge: ReactNode): string | number | undefined => {
+  if (!badge || !isValidElement(badge)) return undefined;
+
+  const children = (badge.props as { children?: string | number })?.children;
+  if (children == null || children === '') return undefined;
+
+  if (typeof children === 'number') {
+    return children > 0 ? children : undefined;
+  }
+
+  const trimmed = children.trim();
+  if (!trimmed) return undefined;
+
+  const parsed = Number(trimmed);
+  return Number.isNaN(parsed) ? trimmed : parsed > 0 ? parsed : undefined;
+};
 
 /**
  * Underlined text tabs under the header, scrolling sideways with a fade on
@@ -22,6 +62,7 @@ export const TopTabBar = memo(
     });
     return (
       <HeaderAccessory
+        accessible={false}
         style={{
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: colors.divider,
@@ -40,14 +81,9 @@ export const TopTabBar = memo(
         >
           {state.routes.map((route, index) => {
             const { options } = descriptors[route.key];
-            const label =
-              options.tabBarLabel !== undefined
-                ? options.tabBarLabel
-                : options.title !== undefined
-                  ? options.title
-                  : route.name;
-
             const isFocused = state.index === index;
+            const label = resolveTabLabel(options, route.name, isFocused);
+            const badgeText = resolveBadgeCount(options.tabBarBadge?.());
 
             const onPress = () => {
               const event = navigation.emit({
@@ -73,23 +109,21 @@ export const TopTabBar = memo(
               });
             };
 
-            const badgeElement = options.tabBarBadge?.();
-            const badgeText =
-              badgeElement && 'props' in badgeElement
-                ? ((badgeElement as any).props.children as string | number)
-                : undefined;
-
             return (
               <Tab
                 key={route.key}
                 selected={isFocused}
-                accessibilityLabel={options.tabBarAccessibilityLabel}
-                testID={route.key}
+                accessibilityLabel={
+                  typeof options.tabBarAccessibilityLabel === 'string'
+                    ? options.tabBarAccessibilityLabel
+                    : undefined
+                }
+                testID={options.tabBarButtonTestID ?? route.key}
                 onPress={onPress}
                 onLongPress={onLongPress}
                 badge={badgeText}
               >
-                {label as string}
+                {label}
               </Tab>
             );
           })}

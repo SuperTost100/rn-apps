@@ -1,15 +1,18 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons';
+import { hideFromScreenReader } from '@polito/lib/core';
 import {
   IconButton,
+  StatefulMenuView,
   Text,
   Theme,
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
-import { MenuView } from '@react-native-menu/menu';
+import { MenuComponentRef } from '@react-native-menu/menu';
 
 export type AgendaView = 'day' | 'week';
 
@@ -34,6 +37,7 @@ export const AgendaHeaderControls = ({
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { colors, fontSizes } = useTheme();
+  const menuRef = useRef<MenuComponentRef>(null);
   const options: [AgendaView, string][] = [
     ['day', t('agendaScreen.day')],
     ['week', t('agendaScreen.week')],
@@ -70,7 +74,14 @@ export const AgendaHeaderControls = ({
           );
         })}
       </View>
-      <MenuView
+      <StatefulMenuView
+        ref={menuRef}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={t('agendaScreen.options')}
+        accessibilityHint={t('agendaScreen.optionsHint')}
+        accessibilityActions={[{ name: 'activate' }]}
+        onAccessibilityAction={() => menuRef.current?.show()}
         actions={[
           { id: 'date', title: t('agendaScreen.pickDate') },
           { id: 'preferences', title: t('agendaScreen.preferences') },
@@ -80,13 +91,12 @@ export const AgendaHeaderControls = ({
         }
       >
         <IconButton
+          {...hideFromScreenReader}
           icon={faEllipsisVertical}
           color={colors.onHeader}
           size={fontSizes.lg}
-          accessibilityLabel={t('agendaScreen.options')}
-          accessibilityHint={t('agendaScreen.optionsHint')}
         />
-      </MenuView>
+      </StatefulMenuView>
     </View>
   );
 };

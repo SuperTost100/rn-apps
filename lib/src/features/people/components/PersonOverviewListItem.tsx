@@ -1,4 +1,5 @@
 import { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleProp, TouchableHighlightProps, ViewStyle } from 'react-native';
 
 import { PersonOverview } from '@polito/student-api-client';
@@ -37,7 +38,8 @@ export const PersonOverviewListItem = ({
   ...rest
 }: TouchableHighlightProps & Props) => {
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
-  const { accessibilityListLabel } = useAccessibility();
+  const { buildCompositeListLabel } = useAccessibility();
+  const { t } = useTranslation();
   const { updatePreference, peopleSearched = [] } =
     usePreferencesContext<PeoplePreferences>();
   const subtitle = person.role ?? '';
@@ -59,15 +61,13 @@ export const PersonOverviewListItem = ({
       onPress={navigateToPerson}
       leadingItem={<PersonAvatar person={person} />}
       title={<HighlightedText text={title} highlight={searchString || ''} />}
-      accessibilityLabel={[
-        index !== undefined && totalData
-          ? accessibilityListLabel(index, totalData)
-          : undefined,
-        title,
-        subtitle,
-      ]
-        .filter(Boolean)
-        .join(', ')}
+      accessibilityLabel={buildCompositeListLabel(
+        [title, subtitle],
+        index,
+        totalData || undefined,
+      )}
+      accessibilityRole="button"
+      accessibilityHint={t('common.tapToViewContact')}
       subtitle={subtitle}
       trailingItem={trailingItem}
       showChevron={!trailingItem}

@@ -174,9 +174,14 @@ export const NewsItemScreen = ({ route, navigation }: Props) => {
                         subtitle={detail}
                         onPress={() => openInAppLink(link.url)}
                         accessibilityRole="link"
-                        accessibilityLabel={t('serviceInfo.opensInBrowser', {
-                          label: [name, detail].filter(Boolean).join(', '),
-                        })}
+                        accessibilityLabel={[name, detail]
+                          .filter(Boolean)
+                          .join(', ')}
+                        accessibilityHint={
+                          isFile
+                            ? t('newsScreen.openFile')
+                            : t('newsScreen.openLink')
+                        }
                         trailingItem={isFile ? icon('download', 20) : undefined}
                         isAction
                       />

@@ -20,6 +20,8 @@ import DatePicker from 'react-native-date-picker';
 import { faArrowsRotate } from '@fortawesome/free-solid-svg-icons';
 import {
   APP_TIMEZONE,
+  setTimeoutAccessibilityInfoHelper,
+  useAnnounceLoading,
   usePreferencesContext,
   useQueryStates,
   useQuietQueryErrors,
@@ -218,6 +220,20 @@ export const AgendaScreen = ({ navigation, route }: Props) => {
     wasRefreshing.current = isRefreshing;
   }, [isRefreshing, savedTime, t]);
 
+  // In the week view, screen readers hear how many events the week has
+  // once it loads
+  const weekCount =
+    view === 'week' && entries ? entries.shown.length : undefined;
+  useEffect(() => {
+    if (weekCount === undefined) return;
+    setTimeoutAccessibilityInfoHelper(
+      weekCount
+        ? [t('agendaScreen.totalEvents'), weekCount].join(', ')
+        : t('agendaScreen.noEvents'),
+      500,
+    );
+  }, [monday, weekCount, t]);
+
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
   useLayoutEffect(() => {
@@ -260,6 +276,7 @@ export const AgendaScreen = ({ navigation, route }: Props) => {
         });
 
   const isLoading = states.status === 'loading';
+  useAnnounceLoading(isLoading);
   let body;
   if (states.status === 'error') {
     body = (
@@ -417,6 +434,7 @@ export const AgendaScreen = ({ navigation, route }: Props) => {
         <BottomBarSpacer />
       </ScrollView>
       <DatePicker
+        accessible
         modal
         locale={language}
         date={DateTime.fromISO(date, { zone: APP_TIMEZONE })

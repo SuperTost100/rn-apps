@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { List, ListItem, useTheme } from '@polito/lib/ui';
 import { OfferingCourseOverview } from '@polito/student-api-client';
@@ -26,24 +27,32 @@ export const GroupCoursesExpanded = ({
   const { layout } = useTheme();
 
   return (
-    <List indented={false}>
-      {courses.map((course, index) => (
-        <ListItem
-          key={`${course.shortcode}-${index}`}
-          title={course.name}
-          multilineTitle
-          subtitle={t('serviceInfo.catalogue.credits', { count: course.cfu })}
-          containerStyle={{ paddingLeft: layout.cardPadding + indent }}
-          linkTo={{
-            screen: 'DegreeCourse',
-            params: {
-              courseShortcode: course.shortcode,
-              year,
-            },
-          }}
-          disabled={disabled}
-        />
-      ))}
-    </List>
+    <View
+      accessibilityRole="list"
+      accessibilityLabel={t('offeringScreen.coursesList', {
+        count: courses.length,
+      })}
+    >
+      <List indented={false}>
+        {courses.map((course, index) => (
+          <ListItem
+            key={`${course.shortcode}-${index}`}
+            title={course.name}
+            multilineTitle
+            subtitle={t('serviceInfo.catalogue.credits', { count: course.cfu })}
+            containerStyle={{ paddingLeft: layout.cardPadding + indent }}
+            linkTo={{
+              screen: 'DegreeCourse',
+              params: {
+                courseShortcode: course.shortcode,
+                year,
+              },
+            }}
+            accessibilityHint={t('offeringScreen.tapToViewCourse')}
+            disabled={disabled}
+          />
+        ))}
+      </List>
+    </View>
   );
 };

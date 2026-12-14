@@ -4,6 +4,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+  useAccessibility,
   useApiContext,
   useQuietQueryErrors,
   useUpdatePreference,
@@ -44,6 +45,7 @@ import { useGetStudent } from '../queries/studentHooks';
 import { OnboardingModal } from '../screens/OnboardingModal';
 import { RootParamList } from '../types/navigation';
 import { AppPreferences } from '../types/preferences';
+import { TabBarButton } from './TabBarButton';
 
 const TabNavigator = createBottomTabNavigator<RootParamList>();
 const androidTabBarHeight = 60;
@@ -336,6 +338,7 @@ export const RootNavigator = ({
       tabBarItemStyle: styles.tabBarItemStyle,
       tabBarActiveTintColor: colors.tabBar,
       tabBarInactiveTintColor: colors.tabBarInactive,
+      tabBarButton: TabBarButton,
     }),
     [
       appTabBarStyle,
@@ -345,16 +348,31 @@ export const RootNavigator = ({
     ],
   );
 
+  // Screen readers hear the unread count with the tab name
+  const { getBadgeAccessibilityLabel } = useAccessibility();
+  const inbox = useInbox();
+  const { getUnreadsCount } = useNotifications();
+  const teachingAccessibilityLabel = getBadgeAccessibilityLabel(
+    inbox.counts.all,
+    t('teachingScreen.title'),
+  );
+  const servicesAccessibilityLabel = getBadgeAccessibilityLabel(
+    getUnreadsCount(['services', 'tickets']) ?? 0,
+    t('common.services'),
+  );
+
   const teachingOptions = useMemo(
     () => ({
       title: t('teachingScreen.title'),
+      tabBarAccessibilityLabel: teachingAccessibilityLabel,
       tabBarIcon: renderTeachingIcon,
     }),
-    [t],
+    [t, teachingAccessibilityLabel],
   );
   const agendaOptions = useMemo(
     () => ({
       title: t('agendaScreen.title'),
+      tabBarAccessibilityLabel: t('agendaScreen.title'),
       tabBarIcon: renderAgendaIcon,
     }),
     [t],
@@ -362,6 +380,7 @@ export const RootNavigator = ({
   const placesOptions = useMemo(
     () => ({
       title: t('placesScreen.title'),
+      tabBarAccessibilityLabel: t('placesScreen.title'),
       tabBarIcon: renderPlacesIcon,
     }),
     [t],
@@ -369,13 +388,15 @@ export const RootNavigator = ({
   const servicesOptions = useMemo(
     () => ({
       title: t('common.services'),
+      tabBarAccessibilityLabel: servicesAccessibilityLabel,
       tabBarIcon: renderServicesIcon,
     }),
-    [t],
+    [t, servicesAccessibilityLabel],
   );
   const profileOptions = useMemo(
     () => ({
       title: t('profileScreen.title'),
+      tabBarAccessibilityLabel: t('profileScreen.title'),
       tabBarIcon: renderProfileIcon,
     }),
     [t],

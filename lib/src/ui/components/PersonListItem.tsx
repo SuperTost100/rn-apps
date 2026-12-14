@@ -1,4 +1,5 @@
 import { ReactElement, memo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableHighlightProps, View } from 'react-native';
 
 import { Person } from '@polito/api-client';
@@ -74,22 +75,27 @@ export const PersonListItem = ({
   person,
   subtitle,
   navigateEnabled = true,
+  ...rest
 }: TouchableHighlightProps & Props) => {
+  const { t } = useTranslation();
+
+  const personName = person
+    ? `${person.firstName ?? ''} ${person.lastName ?? ''}`.trim()
+    : '';
+
+  const accessibilityLabel = [
+    typeof subtitle === 'string' && personName ? `${subtitle}: ` : '',
+    personName || t('common.staffMemberUnavailable'),
+    navigateEnabled && personName ? `. ${t('common.tapToViewContact')}` : '',
+  ].join('');
+
   return (
     <ListItem
+      accessibilityRole="button"
+      accessible
       leadingItem={<PersonAvatar person={person} />}
       title={person ? `${person.firstName} ${person.lastName}` : ''}
-      accessibilityLabel={
-        person
-          ? [
-              typeof subtitle === 'string' && subtitle ? `${subtitle}:` : '',
-              person.firstName,
-              person.lastName,
-            ]
-              .filter(Boolean)
-              .join(' ')
-          : undefined
-      }
+      accessibilityLabel={accessibilityLabel}
       linkTo={
         person?.id && navigateEnabled
           ? {
@@ -99,6 +105,7 @@ export const PersonListItem = ({
           : undefined
       }
       subtitle={subtitle}
+      {...rest}
     />
   );
 };

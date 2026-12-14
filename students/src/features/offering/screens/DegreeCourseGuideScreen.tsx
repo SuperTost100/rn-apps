@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { SafeAreaView, ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
 
-import { sanitizeHtml } from '@polito/lib/core';
+import { getHtmlTextContent, sanitizeHtml } from '@polito/lib/core';
 import {
   BottomBarSpacer,
   Card,
@@ -47,13 +47,19 @@ export const DegreeCourseGuideScreen = ({ route }: Props) => {
             <Section key={i}>
               <SectionHeader title={section.title} ellipsizeTitle={false} />
               <Card padded>
-                <HtmlView
-                  props={{
-                    source: { html: sanitizeHtml(section.content) },
-                    baseStyle: styles.html,
-                  }}
-                  variant="longProse"
-                />
+                <View
+                  accessible={true}
+                  importantForAccessibility="no-hide-descendants"
+                  accessibilityLabel={getHtmlTextContent(section.content)}
+                >
+                  <HtmlView
+                    props={{
+                      source: { html: sanitizeHtml(section.content) },
+                      baseStyle: styles.html,
+                    }}
+                    variant="longProse"
+                  />
+                </View>
               </Card>
             </Section>
           ))}

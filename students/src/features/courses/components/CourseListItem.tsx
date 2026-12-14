@@ -1,13 +1,17 @@
 import { Fragment, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import {
   faChevronDown,
   faChevronUp,
   faLayerGroup,
 } from '@fortawesome/free-solid-svg-icons';
-import { usePreferencesContext, useQuietQueryErrors } from '@polito/lib/core';
+import {
+  useAccessibility,
+  usePreferencesContext,
+  useQuietQueryErrors,
+} from '@polito/lib/core';
 import { useGetPersons } from '@polito/lib/features/people';
 import {
   Icon,
@@ -32,6 +36,9 @@ interface Props {
   accessible?: boolean;
   /** Read before the row, e.g. its position in the list */
   accessibilityLabel?: string;
+  /** The row's position in its list, read after the row */
+  index?: number;
+  total?: number;
   badge?: number;
   showAllModules?: boolean;
 }
@@ -49,14 +56,25 @@ export const CourseListItem = ({
   accessible,
   badge,
   showAllModules = false,
+  index,
+  total,
 }: Props) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { accessibilityListLabel } = useAccessibility();
   const preferences = usePreferencesContext<AppPreferences>();
   const styles = useStylesheet(createStyles);
   const { colors, controls, layout } = useTheme();
   const { isLarge } = useTextScale();
   const { getUnreadsCountPerCourse } = useNotifications();
   const [expanded, setExpanded] = useState(true);
+
+  const toggleModules = useCallback(() => {
+    const next = !expanded;
+    setExpanded(next);
+    AccessibilityInfo.announceForAccessibility(
+      t(`common.openedStatus.${next}`),
+    );
+  }, [expanded, t]);
 
   const hasModules = !!course.modules?.length;
   const credits =
@@ -143,10 +161,13 @@ export const CourseListItem = ({
     linkTo: any;
     disabled?: boolean;
     uniqueShortcode: string;
+    /** Position read after the row */
+    position?: string;
   }) => {
     const unread = props.count
       ? t('navigation.unreadCount', { count: props.count })
       : undefined;
+    const isHidden = preferences.courses[props.uniqueShortcode]?.isHidden;
     return (
       <ListItem
         key={props.key}
@@ -161,11 +182,14 @@ export const CourseListItem = ({
         // The count is a chip: it moves under the text at large text
         chip={props.count ? <UnreadBadge text={props.count} /> : undefined}
         showChevron={!isLarge}
+        accessibilityLanguage={i18n.language}
         accessibilityLabel={[
           accessibilityLabel,
           props.title,
           props.subtitle,
           unread,
+          isHidden ? t('coursesScreen.notVisible') : undefined,
+          props.position,
         ]
           .filter(Boolean)
           .join(', ')}
@@ -173,8 +197,14 @@ export const CourseListItem = ({
     );
   };
 
+  const position =
+    index !== undefined && total !== undefined
+      ? accessibilityListLabel(index, total)
+      : undefined;
+
   if (!hasModules) {
     return row({
+      position,
       title: course.name,
       subtitle,
       count: badge,
@@ -215,10 +245,20 @@ export const CourseListItem = ({
         accessible={accessible}
         title={course.name}
         subtitle={subtitle}
-        onPress={() => setExpanded(value => !value)}
+        onPress={toggleModules}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={[accessibilityLabel, course.name, subtitle]
+        accessibilityHint={t('common.tapToToggleSection')}
+        accessibilityLanguage={i18n.language}
+        accessibilityLabel={[
+          accessibilityLabel,
+          course.name,
+          subtitle,
+          !expanded && totalCount
+            ? t('navigation.unreadCount', { count: totalCount })
+            : undefined,
+          position,
+        ]
           .filter(Boolean)
           .join(', ')}
         leadingItem={
@@ -246,7 +286,7 @@ export const CourseListItem = ({
         titleProps={{ numberOfLines: isLarge ? 3 : 2 }}
       />
       {expanded &&
-        visibleModules.map(({ module, originalIndex }) => (
+        visibleModules.map(({ module, originalIndex }, moduleIndex) => (
           <Fragment key={module.id || `module-${originalIndex}`}>
             <IndentedDivider indent={textIndent} />
             {row({
@@ -256,6 +296,10 @@ export const CourseListItem = ({
               disabled: module.isOverBooking,
               uniqueShortcode: getModuleUniqueShortcode(originalIndex),
               linkTo: getModuleLink(module, originalIndex),
+              position: accessibilityListLabel(
+                moduleIndex,
+                visibleModules.length,
+              ),
             })}
           </Fragment>
         ))}

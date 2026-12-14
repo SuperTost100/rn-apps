@@ -4,6 +4,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   APP_TIMEZONE,
+  useAccessibility,
+  useAccessibilityFocusOnScreenFocus,
+  useAnnounceLoading,
   useOfflineDisabled,
   usePreferencesContext,
   useQueryStates,
@@ -56,6 +59,8 @@ const FOLDED_ROWS = 3;
 export const CourseLecturesScreen = () => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
+  const screenRef = useAccessibilityFocusOnScreenFocus<ScrollView>();
+  const { announceIfEnabled } = useAccessibility();
   const courseId = useCourseContext();
   const now = useMinuteClock();
   const courseLecturesQuery = useGetCourseLectures(courseId);
@@ -65,6 +70,19 @@ export const CourseLecturesScreen = () => {
   const states = useQueryStates(courseLecturesQuery.queries, {
     isEmpty: () => sections.length === 0 && next.entries.length === 0,
   });
+  useAnnounceLoading(states.status === 'loading');
+  // Screen readers hear when the tab has no lectures
+  const isEmpty = states.status === 'empty';
+  useFocusEffect(
+    useCallback(() => {
+      if (!isEmpty) return;
+      const timeout = setTimeout(
+        () => announceIfEnabled(t('states.lectures.emptyTitle')),
+        1000,
+      );
+      return () => clearTimeout(timeout);
+    }, [isEmpty, announceIfEnabled, t]),
+  );
   // Sections of other years and courses start folded
   const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
 
@@ -94,6 +112,7 @@ export const CourseLecturesScreen = () => {
 
   return (
     <ScrollView
+      ref={screenRef}
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={
         <RefreshControl

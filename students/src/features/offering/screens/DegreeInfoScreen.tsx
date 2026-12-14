@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView, ScrollView, StyleSheet } from 'react-native';
 
-import { getHtmlTextContent } from '@polito/lib/core';
+import {
+  getHtmlTextContent,
+  useAccessibilityFocusOnScreenFocus,
+} from '@polito/lib/core';
 import {
   BottomBarSpacer,
   Card,
@@ -21,6 +24,7 @@ import { useDegreeContext } from '../contexts/DegreeContext';
 
 /** A degree's facts in one card, then its notes and objectives */
 export const DegreeInfoScreen = () => {
+  const screenRef = useAccessibilityFocusOnScreenFocus<ScrollView>();
   const { degreeId, year } = useDegreeContext();
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
@@ -29,10 +33,14 @@ export const DegreeInfoScreen = () => {
   const notes = (degree?.notes ?? [])
     .map(note => getHtmlTextContent(note))
     .filter(Boolean);
-  const objectives = getHtmlTextContent(degree?.objectives?.content ?? '');
+  // One Text per paragraph, so screen readers can move through them
+  const objectives = getHtmlTextContent(degree?.objectives?.content ?? '')
+    .split(/\n+/)
+    .filter(paragraph => paragraph.trim().length > 0);
 
   return (
     <ScrollView
+      ref={screenRef}
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={<RefreshControl queries={[degreeQuery]} manual />}
     >
@@ -76,13 +84,17 @@ export const DegreeInfoScreen = () => {
               </Card>
             </Section>
           )}
-          {!!objectives && (
+          {objectives.length > 0 && (
             <Section style={!notes.length && styles.section}>
               <SectionHeader
                 title={degree?.objectives?.title || t('common.objectives')}
               />
-              <Card padded>
-                <Text variant="longProse">{objectives}</Text>
+              <Card padded style={styles.prose}>
+                {objectives.map((paragraph, index) => (
+                  <Text variant="longProse" key={index}>
+                    {paragraph}
+                  </Text>
+                ))}
               </Card>
             </Section>
           )}

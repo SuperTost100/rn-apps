@@ -17,7 +17,7 @@ interface Props {
 /** An offer: its title on up to 2 lines, who and where, and the deadline */
 export const JobOfferListItem = ({ jobOffer, index, totalData }: Props) => {
   const { t } = useTranslation();
-  const { accessibilityListLabel } = useAccessibility();
+  const { buildCompositeListLabel } = useAccessibility();
 
   const title = getHtmlTextContent(jobOffer?.title);
   const companyAndPlace = [jobOffer.companyName, jobOffer.location]
@@ -31,6 +31,8 @@ export const JobOfferListItem = ({ jobOffer, index, totalData }: Props) => {
 
   return (
     <ListItem
+      accessible={true}
+      accessibilityRole="button"
       title={title}
       linkTo={{
         screen: 'JobOffer',
@@ -38,12 +40,12 @@ export const JobOfferListItem = ({ jobOffer, index, totalData }: Props) => {
           id: jobOffer?.id,
         },
       }}
-      accessibilityLabel={[
-        accessibilityListLabel(index, totalData),
-        title,
-        companyAndPlace,
-        applyBy,
-      ].join(', ')}
+      accessibilityLabel={buildCompositeListLabel(
+        [title, companyAndPlace, applyBy],
+        index,
+        totalData,
+      )}
+      accessibilityHint={t('jobOfferListItem.tapToViewDetails')}
       subtitle={
         <View>
           <Text variant="secondaryText" numberOfLines={2}>

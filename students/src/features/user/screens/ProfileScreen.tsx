@@ -117,7 +117,7 @@ const HeaderRightDropdown = ({
     <View
       style={{ padding: spacing[2] }}
       accessible={true}
-      accessibilityRole={canSwitchCareer ? 'button' : 'text'}
+      accessibilityRole={canSwitchCareer ? 'button' : 'none'}
       accessibilityLabel={`${t('common.username')} ${username} ${
         canSwitchCareer ? t('common.switchCareerLabel') : ''
       }`}
@@ -292,11 +292,13 @@ export const ProfileScreen = ({ navigation, route }: Props) => {
         <OverviewList style={styles.group}>
           <ListItem
             title={t('notificationsScreen.title')}
+            accessibilityHint={t('profileScreen.navigationHint')}
             leadingItem={<OutlineIcon name="bell" color={iconColor} />}
             linkTo="Notifications"
           />
           <ListItem
             title={t('profileScreen.settings')}
+            accessibilityHint={t('profileScreen.navigationHint')}
             leadingItem={<OutlineIcon name="gear" color={iconColor} />}
             linkTo="Settings"
           />

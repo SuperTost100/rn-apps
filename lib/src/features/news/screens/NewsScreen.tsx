@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { SafeAreaView, ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
 
+import { useAccessibility } from '../../../core';
 import {
   BottomBarSpacer,
   OverviewList,
@@ -20,6 +21,7 @@ export const NewsScreen = ({ isUnread }: Props) => {
   const newsQuery = useGetNews();
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
+  const { getListAccessibilityProps } = useAccessibility();
 
   return (
     <ScrollView
@@ -28,25 +30,32 @@ export const NewsScreen = ({ isUnread }: Props) => {
     >
       <SafeAreaView>
         <Section style={styles.list}>
-          <OverviewList
-            queries={newsQuery}
-            skeleton={{ count: 5, leading: 'tile', subtitleLines: 2 }}
-            emptyState={{
-              title: t('states.news.emptyTitle'),
-              text: t('states.news.emptyText'),
-            }}
-            errorState={{ title: t('states.news.failedTitle') }}
+          <View
+            {...getListAccessibilityProps(
+              t('newsScreen.title'),
+              newsQuery?.data?.length ?? 0,
+            )}
           >
-            {newsQuery?.data?.map((newsItem, index) => (
-              <NewsListItem
-                newsItem={newsItem}
-                key={newsItem.id}
-                index={index}
-                totalData={newsQuery?.data?.length || 0}
-                unread={isUnread?.(newsItem.id)}
-              />
-            ))}
-          </OverviewList>
+            <OverviewList
+              queries={newsQuery}
+              skeleton={{ count: 5, leading: 'tile', subtitleLines: 2 }}
+              emptyState={{
+                title: t('states.news.emptyTitle'),
+                text: t('states.news.emptyText'),
+              }}
+              errorState={{ title: t('states.news.failedTitle') }}
+            >
+              {newsQuery?.data?.map((newsItem, index) => (
+                <NewsListItem
+                  newsItem={newsItem}
+                  key={newsItem.id}
+                  index={index}
+                  totalData={newsQuery?.data?.length || 0}
+                  unread={isUnread?.(newsItem.id)}
+                />
+              ))}
+            </OverviewList>
+          </View>
         </Section>
         <BottomBarSpacer />
       </SafeAreaView>

@@ -169,6 +169,9 @@ export const BookingSeatsCta = ({
           absolute={false}
           action={onConfirm}
           disabled={!ctaEnabled || !isOnline}
+          accessibilityHint={
+            !ctaEnabled ? t('bookingSeatScreen.confirmDisabledHint') : undefined
+          }
           loading={createBookingMutation.isPending}
           containerStyle={stacked ? styles.button : styles.rowButton}
         />

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SafeAreaView, ScrollView } from 'react-native';
 
 import { useGetPersons } from '@polito/lib/features/people';
@@ -19,6 +20,7 @@ type Props = NativeStackScreenProps<ServiceStackParamList, 'Staff'>;
 export const StaffScreen = ({ route }: Props) => {
   const { staff } = route.params;
   const { spacing } = useTheme();
+  const { t } = useTranslation();
 
   const staffIds = useMemo(() => staff.map(s => s.id), [staff]);
 
@@ -49,11 +51,19 @@ export const StaffScreen = ({ route }: Props) => {
           <OverviewList
             loading={isLoading}
             skeleton={{ count: staffIds?.length ?? 3, leading: 'avatar' }}
+            accessibilityRole="list"
+            accessibilityLabel={
+              isLoading
+                ? t('common.loading')
+                : t('staffScreen.staffList', { count: staffPeople.length })
+            }
           >
-            {staffPeople.map(person => (
+            {staffPeople.map((person, index) => (
               <StaffListItem
                 key={`${person.id}${person.courseId}`}
                 staff={person}
+                index={index}
+                total={staffPeople.length}
               />
             ))}
           </OverviewList>

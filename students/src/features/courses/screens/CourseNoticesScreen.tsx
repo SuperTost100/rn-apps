@@ -1,9 +1,12 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import {
   getHtmlTextContent,
+  useAccessibility,
+  useAccessibilityFocusOnScreenFocus,
+  useAnnounceLoading,
   usePreferencesContext,
   useQueryStates,
 } from '@polito/lib/core';
@@ -18,7 +21,7 @@ import {
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { useNotifications } from '../../../core/hooks/useNotifications';
@@ -39,6 +42,7 @@ import { useNoticeWhen } from '../utils/noticeWhen';
  * Unread ones have a bold title and the unread dot.
  */
 export const CourseNoticesScreen = () => {
+  const screenRef = useAccessibilityFocusOnScreenFocus<FlatList>(1400);
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { colors } = useTheme();
@@ -48,6 +52,13 @@ export const CourseNoticesScreen = () => {
   const noticesQuery = useGetCourseNotices(courseId);
   const { data: courses } = useGetCourses();
   const states = useQueryStates(noticesQuery);
+  useAnnounceLoading(noticesQuery.isLoading);
+  const {
+    accessibilityListLabel,
+    getListAccessibilityProps,
+    getListItemAccessibilityProps,
+    announceIfEnabled,
+  } = useAccessibility();
   const { getUnreadsCount, clearNotificationScope } = useNotifications();
   const { language } = usePreferencesContext<AppPreferences>();
   const when = useNoticeWhen(language);
@@ -77,6 +88,26 @@ export const CourseNoticesScreen = () => {
     clearNotificationScope(scope);
   });
 
+  // Screen readers hear how many announcements there are, or none
+  const isEmpty = states.status === 'empty';
+  const count = states.status === 'ready' ? notices.length : undefined;
+  useFocusEffect(
+    useCallback(() => {
+      if (!isEmpty && count === undefined) return;
+      const timeout = setTimeout(() => {
+        announceIfEnabled(
+          isEmpty
+            ? t('states.notices.emptyTitle')
+            : t('common.listWithCount', {
+                name: t('courseNoticesTab.title'),
+                count,
+              }),
+        );
+      }, 300);
+      return () => clearTimeout(timeout);
+    }, [isEmpty, count, t, announceIfEnabled]),
+  );
+
   type Notice = (typeof notices)[number];
   const renderNotice = ({
     item: notice,
@@ -99,13 +130,17 @@ export const CourseNoticesScreen = () => {
               color={unread ? colors.title : colors.secondaryText}
             />
           }
+          {...getListItemAccessibilityProps(index)}
           accessibilityLabel={[
             unread ? t('primitives.unread') : undefined,
             notice.text.slice(0, 160),
             posted,
+            accessibilityListLabel(index, notices.length),
+            unread ? t('courseNoticesTab.messageReadAfterGoBack') : undefined,
           ]
             .filter(Boolean)
             .join(', ')}
+          accessibilityHint={t('common.tapToNavigate')}
           linkTo={{
             screen: 'Notice',
             params: { noticeId: notice.id, courseId },
@@ -119,6 +154,11 @@ export const CourseNoticesScreen = () => {
   // loading, empty and failed states sit in its header
   return (
     <FlatList
+      ref={screenRef}
+      {...getListAccessibilityProps(
+        t('courseNoticesTab.title'),
+        states.status === 'ready' ? notices.length : 0,
+      )}
       data={states.status === 'ready' ? notices : []}
       keyExtractor={notice => String(notice.id)}
       renderItem={renderNotice}

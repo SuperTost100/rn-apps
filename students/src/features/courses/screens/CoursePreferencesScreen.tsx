@@ -39,8 +39,8 @@ import { TeachingStackParamList } from '../../teaching/components/TeachingNaviga
 import {
   CourseColourSheet,
   CourseIconSheet,
-  iconLabel,
   useColourName,
+  useIconLabel,
 } from '../components/CourseLookSheets';
 import { SettingSwitchRow } from '../components/SettingSwitchRow';
 import { CourseContext, useCourseContext } from '../contexts/CourseContext';
@@ -183,6 +183,7 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
   const styles = useStylesheet(createStyles);
   const { colors } = useTheme();
   const colourName = useColourName();
+  const iconLabel = useIconLabel();
   const { courseId, uniqueShortcode } = route.params;
   const courseQuery = useGetCourse(courseId);
   const { courses: coursesPrefs, updatePreference } =
@@ -212,6 +213,16 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
   const { values, savedKey, titles, setNotifications } =
     useCourseNotifications(courseId);
 
+  // Screen readers hear the new state of a switch
+  const announceSwitch = (value: boolean) =>
+    setTimeout(
+      () =>
+        AccessibilityInfo.announceForAccessibility(
+          t(value ? 'common.activated' : 'common.deactivated'),
+        ),
+      500,
+    );
+
   return (
     <CourseContext.Provider value={courseId}>
       <ScrollView
@@ -231,9 +242,10 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                   value={!!values[row.key]}
                   disabled={!courseQuery.data}
                   saved={savedKey === row.key}
-                  onChange={value =>
-                    setNotifications({ [row.key]: value }, row.key)
-                  }
+                  onChange={value => {
+                    setNotifications({ [row.key]: value }, row.key);
+                    announceSwitch(value);
+                  }}
                 />
               ))}
             </List>
@@ -277,6 +289,7 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                 disabled={!coursePrefs}
                 onChange={value => {
                   savePrefs({ isHidden: !value });
+                  announceSwitch(value);
                   // Following a course again turns its notifications on, and
                   // stopping turns them off, as the app did before
                   setNotifications(
@@ -301,7 +314,10 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                   !!(coursePrefs?.isHiddenInAgenda || coursePrefs?.isHidden)
                 }
                 disabled={!coursePrefs || !!coursePrefs.isHidden}
-                onChange={value => savePrefs({ isHiddenInAgenda: value })}
+                onChange={value => {
+                  savePrefs({ isHiddenInAgenda: value });
+                  announceSwitch(value);
+                }}
               />
               <ListItem
                 title={t('common.hiddenEvents')}

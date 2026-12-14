@@ -1,4 +1,5 @@
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   StyleProp,
   StyleSheet,
@@ -8,6 +9,8 @@ import {
   View,
 } from 'react-native';
 
+import { IS_IOS } from '../../core/constants';
+import { useKeyboardActivation } from '../hooks/useKeyboardActivation';
 import { useStylesheet } from '../hooks/useStylesheet';
 import { useTheme } from '../hooks/useTheme';
 import { Theme } from '../types/Theme';
@@ -28,7 +31,8 @@ const UNDERLINE = 3;
 /**
  * An underlined text tab, to be used with Tabs: 48 px tall, the label in
  * the tab colour and, when selected, darker with a 3 px underline. A count
- * sits centred after the label.
+ * sits centred after the label. Screen readers read the label, the count
+ * and, on iOS, "tab" as one element.
  */
 export const Tab = ({
   children,
@@ -37,23 +41,60 @@ export const Tab = ({
   hideUnderline = false,
   textStyle,
   badge,
+  accessibilityLabel,
   accessibilityState,
+  accessibilityHint,
   ...rest
 }: PropsWithChildren<TouchableHighlightProps & TabProps>) => {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
+
+  const label = useMemo(() => {
+    const base = (() => {
+      if (accessibilityLabel) return accessibilityLabel;
+      if (typeof children !== 'string') return undefined;
+      if (badge != null && !Number.isNaN(Number(badge))) {
+        const count = Number(badge);
+        if (count > 0) {
+          return `${children}, ${t('common.newItems', { count })}`;
+        }
+      }
+      return children;
+    })();
+
+    if (base && IS_IOS) {
+      return `${base}, ${t('common.tab')}`;
+    }
+    return base;
+  }, [accessibilityLabel, children, badge, t]);
+
+  const keyboardActivationProps = useKeyboardActivation({
+    onActivate: rest.onPress as (() => void) | undefined,
+    disabled: rest.disabled,
+    accessibilityActions: rest.accessibilityActions,
+    onAccessibilityAction: rest.onAccessibilityAction,
+  });
 
   return (
     <TouchableHighlight
       accessibilityRole="tab"
       accessible={true}
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ selected, ...accessibilityState }}
       underlayColor={colors.touchableHighlight}
       style={[styles.tab, style]}
       {...rest}
+      {...keyboardActivationProps}
     >
-      <View style={styles.content}>
+      <View
+        style={styles.content}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden={IS_IOS}
+      >
         <Text
+          accessible={false}
           variant="label"
           numberOfLines={1}
           style={[

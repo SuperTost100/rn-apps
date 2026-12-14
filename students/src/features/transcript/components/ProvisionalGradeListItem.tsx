@@ -5,6 +5,7 @@ import {
   APP_TIMEZONE,
   dateFormatter,
   formatDate,
+  useAccessibility,
   usePreferencesContext,
 } from '@polito/lib/core';
 import {
@@ -29,6 +30,9 @@ import { useGradeMask } from './HideGradesButton';
 
 type Props = {
   grade: ProvisionalGrade;
+  /** Position in the list, read by screen readers */
+  index?: number;
+  total?: number;
 };
 
 export type ProvisionalStatus =
@@ -71,9 +75,10 @@ export const useShortDay = () => {
  * decide and its state as a chip under the text, so the chip is never cut.
  * The grade is the trailing figure.
  */
-export const ProvisionalGradeListItem = ({ grade }: Props) => {
+export const ProvisionalGradeListItem = ({ grade, index, total }: Props) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const { buildCompositeListLabel } = useAccessibility();
   const styles = useStylesheet(createStyles);
   const { hidden, mask } = useGradeMask();
   // At large text the grade goes under the text, so the course name keeps
@@ -136,17 +141,20 @@ export const ProvisionalGradeListItem = ({ grade }: Props) => {
         )
       }
       showChevron
-      accessibilityLabel={[
-        grade.courseName,
-        hidden
-          ? t('transcriptGradesScreen.gradeHidden')
-          : t('transcriptGradesScreen.gradeLabel', { grade: gradeText }),
-        published,
-        deadline,
-        chip,
-      ]
-        .filter(Boolean)
-        .join(', ')}
+      accessibilityLabel={buildCompositeListLabel(
+        [
+          grade.courseName,
+          hidden
+            ? t('transcriptGradesScreen.gradeHidden')
+            : t('transcriptGradesScreen.gradeLabel', { grade: gradeText }),
+          published,
+          deadline,
+          chip,
+        ],
+        index,
+        total,
+      )}
+      accessibilityHint={t('common.tapToNavigate')}
       linkTo={{ screen: 'ProvisionalGrade', params: { id: grade.id } }}
     />
   );

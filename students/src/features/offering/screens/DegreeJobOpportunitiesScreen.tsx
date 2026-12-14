@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView, ScrollView, StyleSheet } from 'react-native';
 
-import { getHtmlTextContent } from '@polito/lib/core';
+import {
+  getHtmlTextContent,
+  useAccessibilityFocusOnScreenFocus,
+} from '@polito/lib/core';
 import {
   BottomBarSpacer,
   Card,
@@ -20,6 +23,7 @@ import { useDegreeContext } from '../contexts/DegreeContext';
 
 /** Where the degree leads: the text the university publishes, in a card */
 export const DegreeJobOpportunitiesScreen = () => {
+  const screenRef = useAccessibilityFocusOnScreenFocus<ScrollView>();
   const { degreeId, year } = useDegreeContext();
   const { t } = useTranslation();
   const degreeQuery = useGetOfferingDegree({ degreeId, year });
@@ -29,6 +33,7 @@ export const DegreeJobOpportunitiesScreen = () => {
 
   return (
     <ScrollView
+      ref={screenRef}
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={<RefreshControl queries={[degreeQuery]} manual />}
     >
@@ -45,8 +50,15 @@ export const DegreeJobOpportunitiesScreen = () => {
             {!!degree?.jobOpportunities?.title && (
               <SectionHeader title={degree.jobOpportunities.title} />
             )}
-            <Card padded>
-              <Text variant="longProse">{content}</Text>
+            <Card padded gapped>
+              {content
+                .split(/\n+/)
+                .filter(paragraph => paragraph.trim().length > 0)
+                .map((paragraph, index) => (
+                  <Text variant="longProse" key={index}>
+                    {paragraph}
+                  </Text>
+                ))}
             </Card>
           </Section>
         </QueryStateView>

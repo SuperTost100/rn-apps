@@ -6,6 +6,7 @@ import {
   View,
 } from 'react-native';
 
+import { useKeyboardActivation } from '../hooks/useKeyboardActivation';
 import { useStylesheet } from '../hooks/useStylesheet';
 import { useTheme } from '../hooks/useTheme';
 import { Theme } from '../types/Theme';
@@ -31,6 +32,7 @@ export const TextButton = ({
   destructive = false,
   loading = false,
   disabled,
+  accessibilityRole = 'button',
   accessibilityState,
   ...rest
 }: TextButtonProps) => {
@@ -42,18 +44,25 @@ export const TextButton = ({
     : destructive
       ? colors.dangerText
       : colors.link;
+  const keyboardActivationProps = useKeyboardActivation({
+    onActivate: rest.onPress as (() => void) | undefined,
+    disabled: inactive,
+    accessibilityActions: rest.accessibilityActions,
+    onAccessibilityAction: rest.onAccessibilityAction,
+  });
   return (
     <TouchableHighlight
       underlayColor={colors.touchableHighlight}
       style={[styles.button, style]}
       disabled={inactive}
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
       accessibilityState={{
         disabled: !!inactive,
         busy: loading,
         ...accessibilityState,
       }}
       {...rest}
+      {...keyboardActivationProps}
     >
       <View style={styles.content}>
         {loading && <ActivityIndicator size="small" color={color} />}

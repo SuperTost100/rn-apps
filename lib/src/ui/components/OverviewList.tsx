@@ -1,8 +1,9 @@
 import { Children, PropsWithChildren } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ViewProps } from 'react-native';
+import { Platform, View, ViewProps } from 'react-native';
 
-import { useScreenReader } from '../../../src/core/hooks/useScreenReader';
+import { hideFromScreenReader } from '../../core/accessibility/hideFromScreenReader';
+import { useAnnounceLoading } from '../../core/hooks/useAnnounceLoading';
 import {
   QueryStateSource,
   QueryStates,
@@ -71,29 +72,44 @@ export const OverviewList = ({
   skeleton,
   emptyState,
   errorState,
+  accessible,
+  accessibilityLabel,
+  accessibilityState,
   ...rest
 }: Props) => {
   const { spacing, layout } = useTheme();
   const { t } = useTranslation();
-  const { isEnabled, announce } = useScreenReader();
   const ownStates = useQueryStates(queries ?? [], { isEmpty });
   const states = givenStates ?? (queries ? ownStates : undefined);
   const hasRows = Children.count(children) > 0;
 
   const isLoading = states ? states.status === 'loading' : loading;
+  // The legacy spinner is silent: the card reads "Loading" instead. Skeleton
+  // rows announce themselves
+  const spinner = isLoading && !skeleton && !states;
   const showsBlock =
     !!states &&
     (states.status === 'error' ||
       (!!emptyState && (states.status === 'empty' || !hasRows)));
 
+  const listAccessible =
+    accessible === false
+      ? false
+      : spinner
+        ? Platform.select({ android: true, ios: false })
+        : accessible;
+
+  useAnnounceLoading(isLoading);
+
   let content;
   if (isLoading) {
-    content =
-      skeleton || states ? (
-        <SkeletonRows card={false} {...skeleton} />
-      ) : (
+    content = spinner ? (
+      <View {...hideFromScreenReader}>
         <ActivityIndicator style={{ marginVertical: spacing[8] }} />
-      );
+      </View>
+    ) : (
+      <SkeletonRows card={false} {...skeleton} />
+    );
   } else if (showsBlock) {
     content = (
       <RegionStateBlock
@@ -120,13 +136,18 @@ export const OverviewList = ({
     <Card
       rounded={rounded}
       translucent={translucent}
+      accessible={listAccessible}
+      accessibilityLabel={
+        spinner
+          ? (accessibilityLabel ?? t('common.loading'))
+          : (accessibilityLabel ?? '')
+      }
+      accessibilityState={{
+        busy: isLoading,
+        ...accessibilityState,
+      }}
       style={[{ marginHorizontal: layout.gutter }, style]}
       {...rest}
-      onAccessibilityTap={() => {
-        if (loading && !states && isEnabled) {
-          announce(t('common.loading'));
-        }
-      }}
     >
       {content}
     </Card>

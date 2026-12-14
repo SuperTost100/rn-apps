@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { useAccessibility } from '@polito/lib/core';
 import {
   BottomBarSpacer,
   OverviewList,
@@ -26,8 +27,11 @@ import { RecordedGradeListItem } from '../components/RecordedGradeListItem';
 export const GradesScreen = () => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
+  const { getListAccessibilityProps } = useAccessibility();
   const gradesQuery = useGetGrades();
   const provisionalGradesQuery = useGetProvisionalGrades();
+  const grades = gradesQuery.data ?? [];
+  const provisionalGrades = provisionalGradesQuery.data ?? [];
 
   return (
     <ScrollView
@@ -54,9 +58,20 @@ export const GradesScreen = () => {
             title: t('transcriptGradesScreen.provisionalEmptyState'),
           }}
           errorState={{ title: t('states.grades.failedProvisionalTitle') }}
+          {...(provisionalGrades.length > 0
+            ? getListAccessibilityProps(
+                t('transcriptGradesScreen.provisionalTitle'),
+                provisionalGrades.length,
+              )
+            : {})}
         >
-          {provisionalGradesQuery.data?.map(grade => (
-            <ProvisionalGradeListItem key={grade.id} grade={grade} />
+          {provisionalGrades.map((grade, index) => (
+            <ProvisionalGradeListItem
+              key={grade.id}
+              grade={grade}
+              index={index}
+              total={provisionalGrades.length}
+            />
           ))}
         </OverviewList>
       </Section>
@@ -64,10 +79,10 @@ export const GradesScreen = () => {
         <SectionHeader
           title={t('transcriptGradesScreen.recordedTitle')}
           trailingItem={
-            gradesQuery.data?.length ? (
+            grades.length ? (
               <Text variant="secondaryText" style={styles.count}>
                 {t('transcriptGradesScreen.examsCount', {
-                  total: gradesQuery.data.length,
+                  total: grades.length,
                 })}
               </Text>
             ) : undefined
@@ -81,11 +96,19 @@ export const GradesScreen = () => {
             text: t('states.grades.emptyText'),
           }}
           errorState={{ title: t('states.grades.failedTitle') }}
+          {...(grades.length > 0
+            ? getListAccessibilityProps(
+                t('transcriptGradesScreen.recordedTitle'),
+                grades.length,
+              )
+            : {})}
         >
-          {gradesQuery.data?.map((grade, index) => (
+          {grades.map((grade, index) => (
             <RecordedGradeListItem
               grade={grade}
               key={`${grade.shortcode}-${index}`}
+              index={index}
+              total={grades.length}
             />
           ))}
         </OverviewList>

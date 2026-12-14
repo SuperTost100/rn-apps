@@ -92,7 +92,7 @@ export const BookingSeatScreen = ({ route, navigation }: Props) => {
         onLayout={e => setViewHeight(Math.round(e.nativeEvent.layout.height))}
       >
         <ReactNativeZoomableView
-          accessible={true}
+          accessible={false}
           contentWidth={SCREEN_WIDTH}
           contentHeight={viewHeight}
           bindToBorders={true}
@@ -119,6 +119,7 @@ export const BookingSeatScreen = ({ route, navigation }: Props) => {
                   <BookingSeatCell
                     seat={seatCell}
                     size={seatSize}
+                    gap={gap}
                     isSelected={seatId === seatCell.id}
                     key={seatCell.id}
                   />
@@ -161,6 +162,9 @@ export const BookingSeatScreen = ({ route, navigation }: Props) => {
             loading={isPending}
             absolute={false}
             disabled={isDisabled || isPending}
+            accessibilityHint={
+              isDisabled ? t('bookingScreen.cancelDisabledHint') : undefined
+            }
             destructive={true}
           />
         )}

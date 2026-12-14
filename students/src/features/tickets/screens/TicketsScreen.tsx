@@ -37,9 +37,13 @@ const getTicketRank = (ticket: TicketOverview) => {
 const TicketRow = ({
   ticket,
   selected,
+  index,
+  total,
 }: {
   ticket: TicketOverview;
   selected: boolean;
+  index: number;
+  total: number;
 }) => {
   const { getUnreadsCount } = useNotifications();
   const unread = !!getUnreadsCount([
@@ -47,7 +51,15 @@ const TicketRow = ({
     'tickets',
     ticket.id.toString(),
   ]);
-  return <TicketListItem ticket={ticket} unread={unread} selected={selected} />;
+  return (
+    <TicketListItem
+      ticket={ticket}
+      unread={unread}
+      selected={selected}
+      index={index}
+      total={total}
+    />
+  );
 };
 
 export const TicketsScreen = ({ navigation, route }: Props) => {
@@ -103,11 +115,13 @@ export const TicketsScreen = ({ navigation, route }: Props) => {
             text: t('states.tickets.failedText'),
           }}
         >
-          {tickets.map(ticket => (
+          {tickets.map((ticket, index) => (
             <TicketRow
               key={ticket.id}
               ticket={ticket}
               selected={ticket.id === newId}
+              index={index}
+              total={tickets.length}
             />
           ))}
         </OverviewList>

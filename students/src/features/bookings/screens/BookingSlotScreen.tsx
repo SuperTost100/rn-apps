@@ -3,6 +3,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +12,7 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons';
 import {
   APP_TIMEZONE,
+  hideFromScreenReader,
   usePreferencesContext,
   useQueryStates,
 } from '@polito/lib/core';
@@ -27,6 +29,7 @@ import {
   RegionStateBlock,
   SkeletonRows,
   StateBlock,
+  StatefulMenuView,
   StatusChip,
   Text,
   Theme,
@@ -36,7 +39,7 @@ import {
   useTheme,
 } from '@polito/lib/ui';
 import { BookingSlot } from '@polito/student-api-client';
-import { MenuView, NativeActionEvent } from '@react-native-menu/menu';
+import { MenuComponentRef, NativeActionEvent } from '@react-native-menu/menu';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { AppPreferences } from '~/core/types/preferences';
@@ -242,11 +245,23 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
     [slotsQuery, showList],
   );
 
+  const optionsMenuRef = useRef<MenuComponentRef>(null);
+
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <MenuView actions={screenOptions} onPressAction={onPressOption}>
+        <StatefulMenuView
+          ref={optionsMenuRef}
+          actions={screenOptions}
+          onPressAction={onPressOption}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={t('common.options')}
+          accessibilityActions={[{ name: 'activate' }]}
+          onAccessibilityAction={() => optionsMenuRef.current?.show()}
+        >
           <IconButton
+            {...hideFromScreenReader}
             icon={faEllipsisVertical}
             color={colors.link}
             size={fontSizes.lg}
@@ -256,9 +271,8 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
                 ? { minWidth: 36, minHeight: 36, padding: 6 }
                 : undefined
             }
-            accessibilityLabel={t('common.options')}
           />
-        </MenuView>
+        </StatefulMenuView>
       ),
     });
   }, [navigation, colors, screenOptions, onPressOption, fontSizes.lg, t]);
@@ -386,15 +400,23 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
           </Text>
         )}
         {[...byDay.entries()].map(([day, entries]) => {
-          const label = DateTime.fromISO(day, { zone: APP_TIMEZONE })
-            .setLocale(language)
-            .toFormat('ccc d LLL');
+          const dateTime = DateTime.fromISO(day, {
+            zone: APP_TIMEZONE,
+          }).setLocale(language);
+          const label = dateTime.toFormat('ccc d LLL');
+          // Screen readers get the weekday and month in full
+          const spoken = dateTime.toFormat('cccc d LLLL');
           return (
             <View key={day}>
               <Text
                 variant="title"
                 weight="semibold"
                 accessibilityRole="header"
+                accessibilityLabel={
+                  day === today
+                    ? t('agendaScreen.todayDate', { date: spoken })
+                    : spoken
+                }
                 style={styles.groupLabel}
               >
                 {day === today

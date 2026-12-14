@@ -78,6 +78,21 @@ export const CourseFolderRow = memo(
             ? () => onLongPress(folder.id)
             : undefined
         }
+        // Screen readers reach the long press through an action
+        accessibilityActions={
+          !isSelecting && onLongPress && canSelect
+            ? [{ name: 'longpress', label: t('course.files.select') }]
+            : undefined
+        }
+        onAccessibilityAction={event => {
+          if (
+            event.nativeEvent.actionName === 'longpress' &&
+            onLongPress &&
+            canSelect
+          ) {
+            onLongPress(folder.id);
+          }
+        }}
         disabled={isSelecting && !canSelect}
         selected={isSelecting ? selected : undefined}
         accessibilityRole={isSelecting ? 'checkbox' : 'button'}

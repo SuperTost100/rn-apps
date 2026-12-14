@@ -5,6 +5,7 @@ export * from './useBottomBarAwareStyles';
 export * from './useBottomModal';
 export * from './useHeaderOptions';
 export * from './useHideTabs';
+export * from './useKeyboardActivation';
 export * from './useSafeAreaSpacing';
 export * from './useStylesheet';
 export * from './useTextScale';

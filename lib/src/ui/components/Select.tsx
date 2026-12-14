@@ -61,8 +61,8 @@ export const Select = ({
     return options?.find(opt => opt?.id === value)?.title;
   }, [options, value]);
 
-  // One element for screen readers: the row or the box, named by the label
-  // and the chosen value. The menu opens from it.
+  // One element for screen readers: the row or the box, named by the label,
+  // with the chosen value as its value. The menu opens from it.
   const name = accessibilityLabel || label;
   const spokenValue = displayedValue ?? placeholder;
   const menu = (child: ReactElement) => (
@@ -94,7 +94,8 @@ export const Select = ({
           <View
             accessible
             accessibilityRole="button"
-            accessibilityLabel={spokenValue ? `${name}: ${spokenValue}` : name}
+            accessibilityLabel={name}
+            accessibilityValue={spokenValue ? { text: spokenValue } : undefined}
             accessibilityHint={
               [error, description].filter(Boolean).join('. ') || undefined
             }
@@ -156,8 +157,9 @@ export const Select = ({
           title={displayedValue || label}
           subtitle={description}
           accessibilityRole="button"
-          accessibilityLabel={
-            displayedValue ? `${name}: ${displayedValue}` : name
+          accessibilityLabel={name}
+          accessibilityValue={
+            displayedValue ? { text: displayedValue } : undefined
           }
           accessibilityHint={description || undefined}
           trailingItem={

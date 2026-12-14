@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, TouchableHighlight, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  ScrollView,
+  StyleSheet,
+  TouchableHighlight,
+  View,
+} from 'react-native';
 
 import { faSquare, faSquareCheck } from '@fortawesome/free-regular-svg-icons';
 import { useIsOnline } from '@polito/lib/core';
@@ -75,6 +81,16 @@ export const ExamRescheduleScreen = ({ navigation, route }: Props) => {
     if (!exam) return;
     if (!reason.trim() || !dates.trim() || !declared) {
       setShowErrors(true);
+      // The errors are read only with their fields: say them now
+      AccessibilityInfo.announceForAccessibility(
+        [
+          !reason.trim() && t('examRescheduleScreen.reasonError'),
+          !dates.trim() && t('examRescheduleScreen.datesError'),
+          !declared && t('examRescheduleScreen.declarationError'),
+        ]
+          .filter(Boolean)
+          .join('. '),
+      );
       return;
     }
     setFailure(undefined);

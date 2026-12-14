@@ -1,9 +1,10 @@
-import { ReactElement, useCallback, useMemo, useRef, useState } from 'react';
+import { ReactElement, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   To,
+  useAccessibilityFocusOnScreenFocus,
   useFeedbackContext,
   useOfflineDisabled,
   usePreferencesContext,
@@ -60,7 +61,8 @@ interface ServiceRow {
  */
 export const ServicesScreen = () => {
   const { t } = useTranslation();
-  const scrollRef = useRef<ScrollView>(null);
+  // Screen readers start on the screen when it gets focus
+  const scrollRef = useAccessibilityFocusOnScreenFocus<ScrollView>();
   // Tapping the active tab again scrolls back to the top
   useScrollToTop(scrollRef);
   const styles = useStylesheet(createStyles);
@@ -287,7 +289,10 @@ export const ServicesScreen = () => {
         accessibilityLabel={[row.name, row.status, row.hint]
           .filter(Boolean)
           .join(', ')}
-        accessibilityState={{ busy: isExternal && isOpeningMail }}
+        accessibilityState={{
+          disabled: !!row.disabled,
+          busy: isExternal && isOpeningMail,
+        }}
       />
     );
   };

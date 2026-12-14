@@ -1,4 +1,4 @@
-import { PropsWithChildren, useCallback } from 'react';
+import { PropsWithChildren, useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { faTimes } from '@fortawesome/free-solid-svg-icons';
 import { useStylesheet } from '../hooks/useStylesheet';
 import { useTheme } from '../hooks/useTheme';
 import { Theme } from '../types/Theme';
+import { BottomModalFocusContext } from './BottomModal';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
 
@@ -37,6 +38,7 @@ export const ModalContent = ({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
+  const registerFocus = useContext(BottomModalFocusContext);
 
   const handleOnScroll = useCallback(
     (event: any) => {
@@ -51,13 +53,17 @@ export const ModalContent = ({
     <View style={styles.container}>
       <View style={styles.grab} />
       <View style={styles.header}>
-        <Text
-          variant="cardTitle"
+        <View
+          ref={registerFocus ?? undefined}
+          accessible
           accessibilityRole="header"
-          style={styles.title}
+          accessibilityLabel={title}
+          style={styles.titleSlot}
         >
-          {title}
-        </Text>
+          <Text accessible={false} variant="cardTitle" style={styles.title}>
+            {title}
+          </Text>
+        </View>
         <IconButton
           accessibilityLabel={t('common.close')}
           accessibilityRole="button"
@@ -104,8 +110,10 @@ const createStyles = ({ colors, layout, shapes, spacing }: Theme) =>
       paddingLeft: layout.gutter,
       paddingRight: spacing[1],
     },
-    title: {
+    titleSlot: {
       flex: 1,
+    },
+    title: {
       color: colors.title,
     },
   });

@@ -33,7 +33,10 @@ export const RecentSearch = ({ listHeader, showRecents = false }: Props) => {
       {hasRecents && (
         <Section>
           <SectionHeader title={t('contactsScreen.recentSearches')} />
-          <OverviewList>
+          <OverviewList
+            accessibilityRole="list"
+            accessibilityLabel={`${t('contactsScreen.recentSearches')} - ${peopleSearched.length} ${t('contactsScreen.contactsFound')}`}
+          >
             {peopleSearched.map((person, index) => (
               <PersonOverviewListItem
                 key={person.id}

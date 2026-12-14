@@ -6,11 +6,15 @@ import {
   FlatList,
   ListRenderItem,
   StyleSheet,
+  TextInput,
   View,
 } from 'react-native';
 
 import { faSearch } from '@fortawesome/free-solid-svg-icons';
 import {
+  useAccessibility,
+  useAccessibilityFocusOnScreenFocus,
+  useAnnounceLoading,
   useIsOnline,
   usePreferencesContext,
   useQueryStates,
@@ -102,6 +106,9 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
     isEmpty: (entries: FileEntry[]) => entries.length === 0,
   });
   const isReady = states.status === 'ready';
+  useAnnounceLoading(filesQuery.isLoading);
+  const searchRef = useAccessibilityFocusOnScreenFocus<TextInput>();
+  const { getListAccessibilityProps, announceIfEnabled } = useAccessibility();
 
   const folderHit = useMemo(
     () => (folderId ? findFolder(tree, folderId) : null),
@@ -144,6 +151,39 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
       !folderId && view === 'folders' ? latestFiles(tree, LATEST_COUNT) : [],
     [folderId, view, tree],
   );
+
+  // Screen readers hear when the tab has no files
+  const isEmpty = states.status === 'empty';
+  useFocusEffect(
+    useCallback(() => {
+      if (!isEmpty) return;
+      const timeout = setTimeout(
+        () => announceIfEnabled(t('states.files.emptyTitle')),
+        500,
+      );
+      return () => clearTimeout(timeout);
+    }, [isEmpty, announceIfEnabled, t]),
+  );
+
+  // Screen readers hear the result count once typing pauses
+  const searchTerm = search.trim();
+  const matchCount = searchResults?.length;
+  useEffect(() => {
+    if (!searchTerm || matchCount === undefined) return;
+    const timeout = setTimeout(
+      () =>
+        announceIfEnabled(
+          matchCount
+            ? t('course.files.matches', {
+                count: matchCount,
+                search: searchTerm,
+              })
+            : t('states.files.noMatchTitle', { search: searchTerm }),
+        ),
+      500,
+    );
+    return () => clearTimeout(timeout);
+  }, [searchTerm, matchCount, announceIfEnabled, t]);
 
   useOnLeaveScreen(() => {
     if (!folderId) {
@@ -442,11 +482,7 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
     );
   } else if (searchResults) {
     body = searchResults.length ? (
-      <Text
-        variant="secondaryText"
-        style={styles.resultCount}
-        accessibilityLiveRegion="polite"
-      >
+      <Text variant="secondaryText" style={styles.resultCount}>
         {t('course.files.matches', {
           count: searchResults.length,
           search: search.trim(),
@@ -538,6 +574,8 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
       {showControls && !isSelecting && (
         <View style={styles.search}>
           <TranslucentTextField
+            inputRef={searchRef}
+            accessibilityRole="search"
             autoCorrect={false}
             leadingIcon={faSearch}
             value={search}
@@ -595,6 +633,12 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
   return (
     <View style={styles.screen}>
       <FlatList
+        {...getListAccessibilityProps(
+          folderHit
+            ? stripIdInParentheses(folderHit.folder.name)
+            : t('course.files.title'),
+          rows.length,
+        )}
         data={rows}
         keyExtractor={keyExtractor}
         renderItem={renderRow}

@@ -251,6 +251,7 @@ export const BookingScreen = ({ navigation, route }: Props) => {
               <ListItem
                 isAction
                 accessibilityLabel={seatAccessibilityLabel}
+                accessibilityHint={t('bookingScreen.seatHint')}
                 leadingItem={<OutlineIcon name="seat" color={iconColor} />}
                 title={`${booking.seat.row}${booking.seat.column}`}
                 subtitle={t('common.seat')}
@@ -283,12 +284,17 @@ export const BookingScreen = ({ navigation, route }: Props) => {
             )}
           </OverviewList>
         </Section>
-        <Section accessible>
+        <Section>
           <SectionHeader
             title={t('bookingScreen.barCodeTitle')}
             accessible={false}
           />
-          <Card style={styles.barCodeCard}>
+          <Card
+            style={styles.barCodeCard}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={`${t('bookingScreen.barCodeTitle')}: ${profileQuery.data?.username ?? ''}`}
+          >
             {profileQuery.data && (
               <Barcode
                 value={profileQuery.data.username}
@@ -319,6 +325,7 @@ export const BookingScreen = ({ navigation, route }: Props) => {
               icon={completedCheckIn ? faCheckCircle : undefined}
               absolute={false}
               success={completedCheckIn}
+              accessibilityHint={t('bookingScreen.checkInHint')}
               disabled={
                 isDisabled ||
                 updateBookingMutation.isPending ||
@@ -336,6 +343,7 @@ export const BookingScreen = ({ navigation, route }: Props) => {
               disabled={isDisabled || isCancelling}
               variant="outlined"
               destructive={true}
+              accessibilityHint={t('bookingScreen.cancelHint')}
               containerStyle={styles.button}
             />
           )}

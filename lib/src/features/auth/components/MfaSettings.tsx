@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
 import {
+  getHtmlTextContent,
   usePolitoAppMfaPrivateKeyKeychain,
   usePreferencesContext,
 } from '../../../core';
@@ -148,7 +149,13 @@ export const MfaSettings = ({ onEnroll }: MfaSettingsProps) => {
       </View>
       <View style={styles.section}>
         <SectionHeader title={t('mfaScreen.settings.information')} />
-        <Card padded>
+        <Card
+          padded
+          accessible
+          accessibilityLabel={getHtmlTextContent(
+            t('mfaScreen.settings.description'),
+          )}
+        >
           <RTFTrans i18nKey="mfaScreen.settings.description" />
         </Card>
       </View>

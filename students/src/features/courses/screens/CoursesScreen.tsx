@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { SafeAreaView, ScrollView } from 'react-native';
+import { SafeAreaView, ScrollView, View } from 'react-native';
 
 import { useAccessibility, useQueryStates } from '@polito/lib/core';
 import {
@@ -21,7 +21,7 @@ export const CoursesScreen = () => {
   const { spacing } = useTheme();
   const coursesQuery = useGetCourses();
   const states = useQueryStates(coursesQuery);
-  const { accessibilityListLabel } = useAccessibility();
+  const { getListAccessibilityProps } = useAccessibility();
 
   return (
     <ScrollView
@@ -73,20 +73,26 @@ export const CoursesScreen = () => {
                       : t('coursesScreen.otherCoursesSectionTitle')
                   }. ${t('coursesScreen.total', { total: courses.length })}`}
                 />
-                <OverviewList indented>
-                  {courses.map((course, index) => (
-                    <CourseListItem
-                      key={course.shortcode + '' + course.id}
-                      course={course}
-                      accessible={true}
-                      accessibilityLabel={accessibilityListLabel(
-                        index,
-                        courses.length,
-                      )}
-                      showAllModules={true}
-                    />
-                  ))}
-                </OverviewList>
+                <View
+                  {...getListAccessibilityProps(
+                    period !== 'undefined'
+                      ? `${t('common.period')} ${period}`
+                      : t('coursesScreen.otherCoursesSectionTitle'),
+                    courses.length,
+                  )}
+                >
+                  <OverviewList indented>
+                    {courses.map((course, index) => (
+                      <CourseListItem
+                        key={course.shortcode + '' + course.id}
+                        course={course}
+                        index={index}
+                        total={courses.length}
+                        showAllModules={true}
+                      />
+                    ))}
+                  </OverviewList>
+                </View>
               </Section>
             ))
           ) : (

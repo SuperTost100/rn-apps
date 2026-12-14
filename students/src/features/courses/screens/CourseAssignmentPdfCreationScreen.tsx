@@ -268,9 +268,10 @@ const Action = ({
       style={styles.actionHighlight}
       underlayColor={colors.touchableHighlight}
       disabled={disabled}
+      accessible
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled, busy: loading }}
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
     >
       <View style={styles.action}>
         {loading ? (

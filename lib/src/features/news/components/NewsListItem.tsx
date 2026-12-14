@@ -70,8 +70,8 @@ export const NewsListItem = ({
   totalData,
   unread = false,
 }: Props) => {
-  const { t } = useTranslation();
-  const { accessibilityListLabel } = useAccessibility();
+  const { t, i18n } = useTranslation();
+  const { buildCompositeListLabel } = useAccessibility();
   const meta = useNewsMeta();
 
   const title = getHtmlTextContent(newsItem?.title);
@@ -88,15 +88,14 @@ export const NewsListItem = ({
           id: newsItem?.id,
         },
       }}
-      accessibilityLabel={[
-        accessibilityListLabel(index, totalData),
-        unread ? t('primitives.unread') : undefined,
-        title,
-        subtitle,
-        shortDescription,
-      ]
-        .filter(Boolean)
-        .join(', ')}
+      accessibilityRole="button"
+      accessibilityLabel={buildCompositeListLabel(
+        [title, unread ? t('common.unread') : '', subtitle, shortDescription],
+        index,
+        totalData,
+      )}
+      accessibilityHint={t('common.tapToNavigate')}
+      accessibilityLanguage={i18n.language}
       subtitle={
         <View>
           <Text variant="secondaryText" numberOfLines={2}>

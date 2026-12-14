@@ -25,8 +25,9 @@ export const SurveyListItemByTypeName = ({ survey, ...props }: Props) => {
       onPress={() => openInAppLink(survey.url)}
       accessibilityRole="link"
       accessibilityLabel={t('serviceInfo.opensInBrowser', {
-        label: survey.type.name,
+        label: `${survey.title}, ${survey.type.name}`,
       })}
+      accessibilityHint={t('surveysScreen.tapToOpenSurvey')}
       trailingItem={<OutlineIcon name="ext" color={colors.secondaryText} />}
     />
   );

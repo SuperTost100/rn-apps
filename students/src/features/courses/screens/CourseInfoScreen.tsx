@@ -5,6 +5,7 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { faAngleDown, faCircle } from '@fortawesome/free-solid-svg-icons';
 import {
   APP_TIMEZONE,
+  useAccessibilityFocusOnScreenFocus,
   useOpenInAppLink,
   useQueryStates,
 } from '@polito/lib/core';
@@ -68,6 +69,7 @@ const NEXT_LECTURES = 2;
  * and statistics, and a labelled way to the course settings
  */
 export const CourseInfoScreen = () => {
+  const screenRef = useAccessibilityFocusOnScreenFocus<ScrollView>();
   const { t } = useTranslation();
   const courseId = useCourseContext();
   const styles = useStylesheet(createStyles);
@@ -180,6 +182,7 @@ export const CourseInfoScreen = () => {
 
   return (
     <ScrollView
+      ref={screenRef}
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={
         <RefreshControl
@@ -351,6 +354,7 @@ export const CourseInfoScreen = () => {
                         link.description ?? t('courseInfoTab.linkDefaultTitle')
                       }
                       subtitle={link.url}
+                      accessibilityRole="link"
                       accessibilityHint={t('course.info.opensInBrowser')}
                       onPress={() => openInAppLink(link.url)}
                     />
@@ -370,6 +374,7 @@ export const CourseInfoScreen = () => {
                   }
                   title={t('courseGuideScreen.title')}
                   subtitle={t('course.info.guideText')}
+                  accessibilityHint={t('common.tapToNavigate')}
                   linkTo={{ screen: 'CourseGuide', params: { courseId } }}
                 />
                 <ListItem
@@ -378,6 +383,7 @@ export const CourseInfoScreen = () => {
                   }
                   title={t('courseStatisticsScreen.title')}
                   subtitle={t('course.info.statisticsText')}
+                  accessibilityHint={t('common.tapToNavigate')}
                   linkTo={{
                     screen: 'CourseStatistics',
                     params: {

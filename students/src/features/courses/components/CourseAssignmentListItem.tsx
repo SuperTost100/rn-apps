@@ -4,7 +4,11 @@ import { Linking, StyleSheet, TouchableOpacity } from 'react-native';
 import ContextMenu from 'react-native-context-menu-view';
 
 import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons';
-import { APP_TIMEZONE, usePreferencesContext } from '@polito/lib/core';
+import {
+  APP_TIMEZONE,
+  useAccessibility,
+  usePreferencesContext,
+} from '@polito/lib/core';
 import {
   Icon,
   ListItem,
@@ -30,6 +34,9 @@ import { formatSize } from '../utils/fileTree';
 interface Props {
   item: CourseAssignment;
   disabled?: boolean;
+  /** The row's position in its list, read after the row */
+  index?: number;
+  total?: number;
 }
 
 const Menu = ({
@@ -69,8 +76,14 @@ const Menu = ({
  * it was sent, and "Withdrawn" when the student took it back. The menu
  * withdraws or restores it.
  */
-export const CourseAssignmentListItem = ({ item, disabled }: Props) => {
+export const CourseAssignmentListItem = ({
+  item,
+  disabled,
+  index,
+  total,
+}: Props) => {
   const { t } = useTranslation();
+  const { accessibilityListLabel } = useAccessibility();
   const { colors, controls } = useTheme();
   const styles = useStylesheet(createStyles);
   const { language } = usePreferencesContext<AppPreferences>();
@@ -108,7 +121,14 @@ export const CourseAssignmentListItem = ({ item, disabled }: Props) => {
       chipLabel={isWithdrawn ? withdrawn : undefined}
       onPress={() => Linking.openURL(item.url)}
       disabled={disabled}
-      accessibilityLabel={[item.description, subtitle, isWithdrawn && withdrawn]
+      accessibilityLabel={[
+        item.description,
+        subtitle,
+        isWithdrawn && withdrawn,
+        index !== undefined &&
+          total !== undefined &&
+          accessibilityListLabel(index, total),
+      ]
         .filter(Boolean)
         .join(', ')}
       accessibilityHint={

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { SafeAreaView, ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
 
-import { useScreenTitle } from '@polito/lib/core';
+import { useAccessibility, useScreenTitle } from '@polito/lib/core';
 import {
   BottomBarSpacer,
   OverviewList,
@@ -24,6 +24,8 @@ export const SurveyListScreen = ({ route }: Props) => {
   const { isCompiled } = route.params;
 
   const surveysQuery = useGetSurveys();
+  const { accessibilityListLabel, getListAccessibilityProps } =
+    useAccessibility();
 
   const surveys = (surveysQuery.data || [])
     .filter(survey => survey.isCompiled === isCompiled)
@@ -33,11 +35,10 @@ export const SurveyListScreen = ({ route }: Props) => {
         b.title.localeCompare(a.title),
     );
 
-  useScreenTitle(
-    isCompiled
-      ? t('serviceInfo.surveys.completedTitle')
-      : t('serviceInfo.surveys.toFillInTitle'),
-  );
+  const title = isCompiled
+    ? t('serviceInfo.surveys.completedTitle')
+    : t('serviceInfo.surveys.toFillInTitle');
+  useScreenTitle(title);
 
   return (
     <ScrollView
@@ -46,25 +47,32 @@ export const SurveyListScreen = ({ route }: Props) => {
       refreshControl={<RefreshControl queries={[surveysQuery]} manual />}
     >
       <SafeAreaView>
-        <OverviewList
-          queries={surveysQuery}
-          isEmpty={() => surveys.length === 0}
-          skeleton={{ count: 6, trailing: isCompiled ? 'chip' : 'chevron' }}
-          emptyState={{
-            title: isCompiled
-              ? t('serviceInfo.surveys.noneCompletedTitle')
-              : t('serviceInfo.surveys.noneToFillInTitle'),
-          }}
-          errorState={{ title: t('states.surveys.failedTitle') }}
-        >
-          {surveys.map(survey => (
-            <SurveyListItem
-              survey={survey}
-              key={survey.id}
-              showStatus={survey.isMandatory}
-            />
-          ))}
-        </OverviewList>
+        <View {...getListAccessibilityProps(title, surveys.length)}>
+          <OverviewList
+            queries={surveysQuery}
+            isEmpty={() => surveys.length === 0}
+            skeleton={{ count: 6, trailing: isCompiled ? 'chip' : 'chevron' }}
+            emptyState={{
+              title: isCompiled
+                ? t('serviceInfo.surveys.noneCompletedTitle')
+                : t('serviceInfo.surveys.noneToFillInTitle'),
+            }}
+            errorState={{ title: t('states.surveys.failedTitle') }}
+          >
+            {surveys.map((survey, index) => (
+              <SurveyListItem
+                survey={survey}
+                key={survey.id}
+                showStatus={survey.isMandatory}
+                // SurveyListItem adds the title, subtitle and status itself
+                accessibilityLabel={accessibilityListLabel(
+                  index,
+                  surveys.length,
+                )}
+              />
+            ))}
+          </OverviewList>
+        </View>
         <BottomBarSpacer />
       </SafeAreaView>
     </ScrollView>

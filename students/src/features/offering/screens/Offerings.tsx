@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { useAccessibilityFocusOnScreenFocus } from '@polito/lib/core';
 import {
   BottomBarSpacer,
   ListItem,
@@ -39,12 +40,14 @@ export const Offerings = ({ type }: { type: 'master' | 'bachelor' }) => {
   const offeringQuery = useGetOffering();
   const { data } = offeringQuery;
   const styles = useStylesheet(createStyles);
+  const screenRef = useAccessibilityFocusOnScreenFocus<ScrollView>();
   const { t } = useTranslation();
 
   const offerings = data ? data[type] : [];
 
   return (
     <ScrollView
+      ref={screenRef}
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={<RefreshControl queries={[offeringQuery]} manual />}
       contentContainerStyle={styles.container}
@@ -78,6 +81,7 @@ export const Offerings = ({ type }: { type: 'master' | 'bachelor' }) => {
                   key={index}
                   title={degree?.name || degree.id}
                   multilineTitle
+                  accessibilityHint={t('common.tapToNavigate')}
                   linkTo={{
                     screen: 'Degree',
                     params: {

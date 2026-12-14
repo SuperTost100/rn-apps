@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
-import { useIsOnline } from '@polito/lib/core';
+import { useAccessibility, useIsOnline } from '@polito/lib/core';
 import {
   BottomActionBar,
   CtaButton,
@@ -32,6 +32,7 @@ export const BookingsScreen = ({ navigation, route }: Props) => {
   const styles = useStylesheet(createStyles);
   const isOnline = useIsOnline();
   const newId = route.params?.newId;
+  const { getListAccessibilityProps } = useAccessibility();
 
   const bookings = useMemo(
     () =>
@@ -53,23 +54,30 @@ export const BookingsScreen = ({ navigation, route }: Props) => {
             title={t('bookings.upcoming')}
             ellipsizeTitle={false}
           />
-          <OverviewList
-            queries={bookingsQuery}
-            skeleton={{ count: 3, leading: 'tile', subtitleLines: 2 }}
-            emptyState={{
-              title: t('states.bookings.emptyTitle'),
-              text: t('bookings.emptyText'),
-            }}
-            errorState={{ title: t('states.bookings.failedTitle') }}
+          <View
+            {...getListAccessibilityProps(
+              t('bookings.upcoming'),
+              bookings?.length ?? 0,
+            )}
           >
-            {bookings?.map(booking => (
-              <BookingListItem
-                key={booking.id}
-                booking={booking}
-                selected={booking.id === newId}
-              />
-            ))}
-          </OverviewList>
+            <OverviewList
+              queries={bookingsQuery}
+              skeleton={{ count: 3, leading: 'tile', subtitleLines: 2 }}
+              emptyState={{
+                title: t('states.bookings.emptyTitle'),
+                text: t('bookings.emptyText'),
+              }}
+              errorState={{ title: t('states.bookings.failedTitle') }}
+            >
+              {bookings?.map(booking => (
+                <BookingListItem
+                  key={booking.id}
+                  booking={booking}
+                  selected={booking.id === newId}
+                />
+              ))}
+            </OverviewList>
+          </View>
         </Section>
       </ScrollView>
       <BottomActionBar>

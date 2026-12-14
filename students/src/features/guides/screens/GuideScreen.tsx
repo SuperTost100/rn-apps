@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SafeAreaView, ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
 
 import { usePreferencesContext, useQueryStates } from '@polito/lib/core';
 import {
@@ -29,9 +29,9 @@ import { GuideSectionListItem } from '../components/GuideSectionListItem';
 type Props = NativeStackScreenProps<ServiceStackParamList, 'Guide'>;
 
 export const GuideScreen = ({ navigation, route }: Props) => {
+  const { t } = useTranslation();
   const { id } = route.params;
   const styles = useStylesheet(createStyles);
-  const { t } = useTranslation();
   const query = useGetGuides();
   const states = useQueryStates(query, {
     isEmpty: (d: { id: string }[]) => !d.some(g => g.id === id),
@@ -57,6 +57,8 @@ export const GuideScreen = ({ navigation, route }: Props) => {
     });
   }, [guide, navigation, emailGuideRead, updatePreference]);
 
+  const fieldsLabel = `${t('guideScreen.guideFields')} - ${guide?.fields?.length ?? 0} ${t('guideScreen.fieldsAvailable')}`;
+
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -68,17 +70,24 @@ export const GuideScreen = ({ navigation, route }: Props) => {
             {guide.title !== guide.listTitle && (
               <ScreenTitle title={guide.title} padded style={styles.title} />
             )}
-            <Card padded style={styles.firstCard}>
+            <Card
+              padded
+              style={styles.firstCard}
+              accessible={true}
+              accessibilityLabel={`${t('guideScreen.introduction')}: ${guide.intro ?? ''}`}
+            >
               <Text variant="longProse">{guide.intro}</Text>
             </Card>
             {guide.fields.length > 0 && (
               <Section style={styles.section}>
                 <SectionHeader title={t('serviceInfo.guides.settingsToCopy')} />
-                <OverviewList>
-                  {guide.fields.map(field => (
-                    <GuideFieldListItem field={field} key={field.label} />
-                  ))}
-                </OverviewList>
+                <View accessibilityRole="list" accessibilityLabel={fieldsLabel}>
+                  <OverviewList>
+                    {guide.fields.map(field => (
+                      <GuideFieldListItem field={field} key={field.label} />
+                    ))}
+                  </OverviewList>
+                </View>
               </Section>
             )}
             {guide.sections.map((section, index) => (

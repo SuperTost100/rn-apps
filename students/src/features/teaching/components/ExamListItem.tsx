@@ -4,6 +4,7 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import {
   APP_TIMEZONE,
   isValidDate,
+  useAccessibility,
   usePreferencesContext,
 } from '@polito/lib/core';
 import { ListItem, StatusChip, StatusChipTone } from '@polito/lib/ui';
@@ -21,6 +22,9 @@ interface Props {
   accessible?: boolean;
   /** Read before the row, e.g. its position in the list */
   accessibilityLabel?: string;
+  /** The row's place in its list, read after the row */
+  index?: number;
+  total?: number;
 }
 
 /** The tone of each exam state: the chip's word says the state, the tone repeats it */
@@ -57,8 +61,15 @@ export const useExamWhen = () => {
  * An exam call: the course tile, the course, when and where, and its state
  * as a chip, which moves under the text at large text
  */
-export const ExamListItem = ({ exam, accessibilityLabel, ...rest }: Props) => {
-  const { t } = useTranslation();
+export const ExamListItem = ({
+  exam,
+  accessibilityLabel,
+  index,
+  total,
+  ...rest
+}: Props) => {
+  const { t, i18n } = useTranslation();
+  const { buildCompositeListLabel } = useAccessibility();
   const { courses: coursesPreferences } =
     usePreferencesContext<AppPreferences>();
   const examWhen = useExamWhen();
@@ -91,15 +102,19 @@ export const ExamListItem = ({ exam, accessibilityLabel, ...rest }: Props) => {
       }
       chipLabel={status}
       showChevron={false}
-      accessibilityLabel={[
-        // "Element 1 of 5." without its full stop, before the commas
-        accessibilityLabel?.trim().replace(/\.$/, ''),
-        exam.courseName,
-        subtitle,
-        status,
-      ]
-        .filter(Boolean)
-        .join(', ')}
+      accessibilityLabel={buildCompositeListLabel(
+        [
+          // "Element 1 of 5." without its full stop, before the commas
+          accessibilityLabel?.trim().replace(/\.$/, ''),
+          exam.courseName,
+          subtitle,
+          status,
+        ],
+        index,
+        total,
+      )}
+      accessibilityHint={t('common.tapToNavigate')}
+      accessibilityLanguage={i18n.language}
       {...rest}
     />
   );

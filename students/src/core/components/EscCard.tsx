@@ -13,6 +13,7 @@ import Svg, {
   Text,
 } from 'react-native-svg';
 
+import { hideFromScreenReader } from '@polito/lib/core';
 import { BottomModal, useBottomModal } from '@polito/lib/ui';
 import { EuropeanStudentCardDetailsStatusEnum } from '@polito/student-api-client';
 
@@ -81,12 +82,23 @@ export const EscCard = (
   return (
     <View>
       <View
-        accessible
-        accessibilityLabel={`${t('profile.cards.esc')}. ${props.cognome} ${
-          props.nome
-        }. ${t('profileScreen.studentId')} ${props.matricola}`}
+        accessible={true}
+        accessibilityRole="image"
+        accessibilityLabel={[
+          t('europeanCardScreen.title'),
+          `${props.nome} ${props.cognome}`,
+          `${t('profileScreen.studentId')} ${props.matricola}`,
+          `${t('europeanCardScreen.expiresOn')} ${props.expiresDate}`,
+        ]
+          .filter(Boolean)
+          .join('. ')}
       >
-        <Svg viewBox="0 0 328 207" fill="none" {...props}>
+        <Svg
+          {...hideFromScreenReader}
+          viewBox="0 0 328 207"
+          fill="none"
+          {...props}
+        >
           <G clipPath="url(#Component_1_svg__a)">
             <Path fill="#004C81" d="M0 0h328v30H0z" />
             <Text
@@ -422,14 +434,16 @@ export const EscCard = (
         hitSlop={8}
         onPress={onPressEvent}
         accessibilityRole="button"
-        accessibilityLabel={t('profile.cards.escInfo')}
+        accessibilityLabel={t('europeanCardScreen.cardInfoButton')}
+        accessibilityHint={t('europeanCardScreen.cardInfoHint')}
       />
       {!isBlur && (
         <Pressable
           style={styles.qr}
           onPress={handlePress}
-          accessibilityRole="imagebutton"
-          accessibilityLabel={t('profile.cards.showQr')}
+          accessibilityRole="button"
+          accessibilityLabel={t('europeanCardScreen.showQrCode')}
+          accessibilityHint={t('europeanCardScreen.showQrCodeHint')}
         />
       )}
       <UserQrModal

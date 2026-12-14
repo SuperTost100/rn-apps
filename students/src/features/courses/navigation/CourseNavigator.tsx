@@ -124,6 +124,7 @@ export const CourseNavigator = ({ route, navigation }: Props) => {
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={t('navigation.courseSettings')}
+        accessibilityHint={t('courseInfoTab.preferencesHint')}
         style={styles.gear}
         onPress={() => {
           navigation.navigate('CoursePreferences', {

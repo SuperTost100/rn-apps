@@ -136,15 +136,23 @@ export const AgendaWeekList = ({
         {t('agendaScreen.weekAsList')}
       </Text>
       {withItems.map(day => {
-        const date = DateTime.fromISO(day, { zone: APP_TIMEZONE })
-          .setLocale(i18n.language)
-          .toFormat('ccc d LLL');
+        const dateTime = DateTime.fromISO(day, {
+          zone: APP_TIMEZONE,
+        }).setLocale(i18n.language);
+        const date = dateTime.toFormat('ccc d LLL');
+        // Screen readers get the weekday and month in full
+        const spoken = dateTime.toFormat('cccc d LLLL');
         return (
           <View key={day}>
             <Text
               variant="title"
               weight="semibold"
               accessibilityRole="header"
+              accessibilityLabel={
+                day === today
+                  ? t('agendaScreen.todayDate', { date: spoken })
+                  : spoken
+              }
               style={styles.groupLabel}
             >
               {day === today ? t('agendaScreen.todayDate', { date }) : date}

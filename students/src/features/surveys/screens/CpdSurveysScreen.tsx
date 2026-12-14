@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SafeAreaView, ScrollView } from 'react-native';
+import { SafeAreaView, ScrollView, View } from 'react-native';
 
 import { useScreenTitle } from '@polito/lib/core';
 import { useAccessibility } from '@polito/lib/core';
@@ -28,7 +28,8 @@ export const CpdSurveysScreen = ({ route }: Props) => {
 
   const { t } = useTranslation();
   const { spacing } = useTheme();
-  const { accessibilityListLabel } = useAccessibility();
+  const { accessibilityListLabel, getListAccessibilityProps } =
+    useAccessibility();
 
   const { categoryId, typeId, typeName } = route.params;
 
@@ -46,33 +47,32 @@ export const CpdSurveysScreen = ({ route }: Props) => {
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
-      accessibilityRole="list"
-      accessibilityLabel={t('cpdSurveysScreen.total', {
-        total: surveys?.length ?? 0,
-      })}
       refreshControl={<RefreshControl queries={[surveysQuery]} manual />}
     >
       <SafeAreaView>
         <Section style={{ paddingTop: spacing[2] }}>
-          <OverviewList
-            queries={surveysQuery}
-            isEmpty={() => (surveys?.length ?? 0) === 0}
-            skeleton={{ count: 3, trailing: 'chip' }}
-            emptyState={{ title: t('cpdSurveysScreen.emptyState') }}
-            errorState={{ title: t('states.surveys.failedTitle') }}
-          >
-            {surveys?.map((survey, index) => (
-              <SurveyListItem
-                key={survey.id}
-                survey={survey}
-                showStatus
-                accessibilityLabel={accessibilityListLabel(
-                  index,
-                  surveys.length,
-                )}
-              />
-            ))}
-          </OverviewList>
+          <View {...getListAccessibilityProps(typeName, surveys?.length ?? 0)}>
+            <OverviewList
+              queries={surveysQuery}
+              isEmpty={() => (surveys?.length ?? 0) === 0}
+              skeleton={{ count: 3, trailing: 'chip' }}
+              emptyState={{ title: t('cpdSurveysScreen.emptyState') }}
+              errorState={{ title: t('states.surveys.failedTitle') }}
+            >
+              {surveys?.map((survey, index) => (
+                <SurveyListItem
+                  key={survey.id}
+                  survey={survey}
+                  showStatus
+                  // SurveyListItem adds the title, subtitle and status itself
+                  accessibilityLabel={accessibilityListLabel(
+                    index,
+                    surveys.length,
+                  )}
+                />
+              ))}
+            </OverviewList>
+          </View>
         </Section>
         <BottomBarSpacer />
       </SafeAreaView>

@@ -1,5 +1,7 @@
 import { Ref, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
+  Platform,
   StyleSheet,
   TextInput,
   TextInputProps,
@@ -32,11 +34,13 @@ export interface TextFieldProps extends Omit<TextInputProps, 'placeholder'> {
    * boxed: the label above a 48 px bordered box.
    */
   variant?: 'inline' | 'boxed';
+  /** Shows the label above an inline field instead of as its placeholder */
+  showLabel?: boolean;
   /** Help under the field, also read by screen readers */
   hint?: string;
   /** An error under the field: red border and text, read by screen readers */
   error?: string;
-  /** Placeholder of a boxed field; inline fields show the label instead */
+  /** Placeholder when the label sits above the field */
   placeholder?: string;
 }
 
@@ -53,20 +57,49 @@ export const TextField = ({
   numberOfLines = 1,
   autoCapitalize = 'none',
   variant = 'inline',
+  showLabel = false,
   hint,
   error,
   placeholder,
   onFocus,
   onBlur,
+  accessibilityLabel,
   accessibilityHint,
+  accessibilityState,
+  accessibilityRole,
   ...rest
 }: TextFieldProps) => {
   const { colors, fontFamilies } = useTheme();
   const { scale } = useTextScale();
   const styles = useStylesheet(createStyles);
+  const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
   const boxed = variant === 'boxed';
+  const labelAbove = boxed || showLabel;
   const disabled = rest.editable === false;
+  const isAndroidSearch =
+    accessibilityRole === 'search' && Platform.OS === 'android';
+
+  // When the label is the placeholder, the platform already reads it as the
+  // field's name: a label on top would read it twice
+  const usesPlaceholderAsName = !labelAbove && accessibilityLabel == null;
+
+  const accessibleName = useMemo(() => {
+    if (usesPlaceholderAsName) return undefined;
+    const name = accessibilityLabel ?? label;
+    return isAndroidSearch ? `${name}, ${t('common.searchField')}` : name;
+  }, [accessibilityLabel, isAndroidSearch, label, t, usesPlaceholderAsName]);
+
+  const accessibleHint =
+    [
+      usesPlaceholderAsName && isAndroidSearch
+        ? t('common.searchField')
+        : undefined,
+      error,
+      hint ?? accessibilityHint,
+    ]
+      .filter(Boolean)
+      .join('. ') || undefined;
 
   const textInputProps: TextInputProps = useMemo(() => {
     switch (type) {
@@ -87,16 +120,17 @@ export const TextField = ({
       : colors.controlBorder;
   const borderWidth = error || focused ? 2 : 1.5;
   const fontFace = resolveFontFace(fontFamilies.body, '400', false);
-  const description = [error, hint ?? accessibilityHint]
-    .filter(Boolean)
-    .join('. ');
 
   return (
-    <View style={[styles.container, disabled && styles.disabled, style]}>
-      {boxed && (
+    <View
+      style={[styles.container, disabled && styles.disabled, style]}
+      accessible={false}
+    >
+      {labelAbove && (
+        // The input carries the label, so this text stays silent
         <Text
           variant="label"
-          style={styles.label}
+          style={[styles.label, !boxed && styles.inlineLabel]}
           accessibilityElementsHidden
           importantForAccessibility="no"
         >
@@ -105,12 +139,14 @@ export const TextField = ({
       )}
       <TextInput
         ref={inputRef}
-        accessibilityLabel={rest.accessibilityLabel ?? label}
-        accessibilityHint={description || undefined}
-        accessibilityState={{ disabled }}
+        accessible={true}
+        accessibilityLabel={accessibleName}
+        accessibilityHint={accessibleHint}
+        accessibilityRole={accessibilityRole}
+        accessibilityState={{ disabled, ...accessibilityState }}
         autoCapitalize={autoCapitalize}
         selectionColor={colors.link}
-        placeholder={boxed ? placeholder : label}
+        placeholder={labelAbove ? placeholder : label}
         placeholderTextColor={colors.secondaryText}
         onFocus={e => {
           setFocused(true);
@@ -193,6 +229,9 @@ const createStyles = ({
     },
     label: {
       marginBottom: spacing[1],
+    },
+    inlineLabel: {
+      paddingHorizontal: layout.cardPadding,
     },
     input: {
       fontSize: fontSizes.md,

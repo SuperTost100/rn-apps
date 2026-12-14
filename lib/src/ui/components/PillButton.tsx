@@ -5,6 +5,7 @@ import {
   View,
 } from 'react-native';
 
+import { useKeyboardActivation } from '../hooks/useKeyboardActivation';
 import { useStylesheet } from '../hooks/useStylesheet';
 import { useTheme } from '../hooks/useTheme';
 import { Theme } from '../types/Theme';
@@ -32,7 +33,9 @@ export const PillButton = ({
   variant = 'primary',
   selected,
   count,
+  accessibilityRole = 'button',
   accessibilityState,
+  disabled,
   ...props
 }: PillButtonProps) => {
   const styles = useStylesheet(createStyles);
@@ -40,15 +43,22 @@ export const PillButton = ({
   const filled = selected ?? variant === 'primary';
   const slop = (controls.touchTarget - controls.chipHeight) / 2;
   const badge = useCountBadgeMetrics();
+  const keyboardActivationProps = useKeyboardActivation({
+    onActivate: props.onPress as (() => void) | undefined,
+    disabled,
+    accessibilityActions: props.accessibilityActions,
+    onAccessibilityAction: props.onAccessibilityAction,
+  });
 
   return (
     <TouchableOpacity
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
       accessibilityState={{
         ...(selected !== undefined ? { selected } : {}),
-        disabled: !!props.disabled,
+        disabled: !!disabled,
         ...accessibilityState,
       }}
+      disabled={disabled}
       hitSlop={{ top: slop, bottom: slop }}
       style={[
         styles.container,
@@ -58,6 +68,7 @@ export const PillButton = ({
       ]}
       activeOpacity={0.7}
       {...props}
+      {...keyboardActivationProps}
     >
       {typeof children === 'string' ? (
         <Text

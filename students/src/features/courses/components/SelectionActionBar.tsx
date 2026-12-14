@@ -51,7 +51,13 @@ export const SelectionActionBar = ({
         title={t('course.files.downloadSelected', { count: toDownload })}
         action={onDownload}
         disabled={toDownload === 0 || isOffline}
-        accessibilityHint={isOffline ? t('states.needsConnection') : undefined}
+        accessibilityHint={
+          isOffline
+            ? t('states.needsConnection')
+            : toDownload === 0
+              ? t('courseFilesTab.downloadDisabledHint')
+              : undefined
+        }
         containerStyle={styles.button}
       />
       <CtaButton
@@ -61,6 +67,9 @@ export const SelectionActionBar = ({
         title={t('course.files.removeSelected', { count: toRemove })}
         action={onRemove}
         disabled={toRemove === 0}
+        accessibilityHint={
+          toRemove === 0 ? t('courseFilesTab.removeDisabledHint') : undefined
+        }
         containerStyle={styles.button}
       />
     </View>

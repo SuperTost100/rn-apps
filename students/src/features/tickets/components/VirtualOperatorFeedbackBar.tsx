@@ -77,6 +77,8 @@ export const VirtualOperatorFeedbackBar = ({
             size={20}
             noPadding
             style={styles.thumbsDownButton}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isPending }}
           />
           <IconButton
             icon={faThumbsUp}
@@ -84,6 +86,8 @@ export const VirtualOperatorFeedbackBar = ({
             onPress={() => handleFeedback(true)}
             disabled={isPending}
             color={colors.onPrimary}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isPending }}
             size={20}
             noPadding
             style={styles.thumbsUpButton}

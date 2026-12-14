@@ -1,6 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
-import { getHtmlTextContent, usePreferencesContext } from '@polito/lib/core';
+import {
+  getHtmlTextContent,
+  useAccessibility,
+  usePreferencesContext,
+} from '@polito/lib/core';
 import { ListItem, type ListItemProps } from '@polito/lib/ui';
 import { TicketOverview } from '@polito/student-api-client';
 
@@ -11,6 +15,9 @@ import { TicketStatusBadge, useTicketStatusLabel } from './TicketStatusBadge';
 
 interface TicketListItemProps extends Partial<ListItemProps> {
   ticket: TicketOverview;
+  /** Position in the list, read by screen readers */
+  index?: number;
+  total?: number;
 }
 
 /**
@@ -19,10 +26,13 @@ interface TicketListItemProps extends Partial<ListItemProps> {
  */
 export const TicketListItem = ({
   ticket,
+  index,
+  total,
   unread,
   ...props
 }: TicketListItemProps) => {
   const { t } = useTranslation();
+  const { buildCompositeListLabel } = useAccessibility();
   const { language } = usePreferencesContext<AppPreferences>();
   const when = useNoticeWhen(language);
   const statusLabel = useTicketStatusLabel()(ticket.status);
@@ -51,19 +61,22 @@ export const TicketListItem = ({
       chip={<TicketStatusBadge status={ticket.status} />}
       chipLabel={statusLabel}
       showChevron
-      accessibilityLabel={[
-        isUnread ? t('ticketsScreen.newReply') : undefined,
-        subject,
-        statusLabel,
-        t('ticketsScreen.updated', {
-          when: when(ticket.updatedAt),
-          interpolation: { escapeValue: false },
-        }),
-        t('ticketsScreen.ticketNumber', { id: ticket.id }),
-        feedback,
-      ]
-        .filter(Boolean)
-        .join(', ')}
+      accessibilityLabel={buildCompositeListLabel(
+        [
+          isUnread ? t('ticketsScreen.newReply') : undefined,
+          subject,
+          statusLabel,
+          t('ticketsScreen.updated', {
+            when: when(ticket.updatedAt),
+            interpolation: { escapeValue: false },
+          }),
+          t('ticketsScreen.ticketNumber', { id: ticket.id }),
+          feedback,
+        ],
+        index,
+        total,
+      )}
+      accessibilityHint={t('common.tapToNavigate')}
     />
   );
 };

@@ -28,29 +28,39 @@ export const DegreeTrackYear = ({ item }: DegreeTrackYearProps) => {
     [courses],
   );
 
+  const yearLabel = t('serviceInfo.catalogue.year', { year: teachingYear });
+
   const [expandedGroupIndex, setExpandedGroupIndex] = useState<number>();
   return (
     <View>
       <Text variant="label" accessibilityRole="header" style={styles.yearLabel}>
-        {t('serviceInfo.catalogue.year', { year: teachingYear })}
+        {yearLabel}
       </Text>
-      <GroupCoursesExpanded
-        courses={firstLevelCourses}
-        indent={layout.cardPadding}
-      />
-      {coursesByGroup.map((group, index) => (
-        <GroupCourses
-          key={index}
-          group={group}
+      <View
+        accessibilityRole="list"
+        accessibilityLabel={t('common.listWithCount', {
+          name: yearLabel,
+          count: firstLevelCourses.length + coursesByGroup.length,
+        })}
+      >
+        <GroupCoursesExpanded
+          courses={firstLevelCourses}
           indent={layout.cardPadding}
-          isExpanded={expandedGroupIndex === index}
-          toggleExpand={() =>
-            setExpandedGroupIndex(prevIndex =>
-              prevIndex !== index ? index : undefined,
-            )
-          }
         />
-      ))}
+        {coursesByGroup.map((group, index) => (
+          <GroupCourses
+            key={index}
+            group={group}
+            indent={layout.cardPadding}
+            isExpanded={expandedGroupIndex === index}
+            toggleExpand={() =>
+              setExpandedGroupIndex(prevIndex =>
+                prevIndex !== index ? index : undefined,
+              )
+            }
+          />
+        ))}
+      </View>
     </View>
   );
 };

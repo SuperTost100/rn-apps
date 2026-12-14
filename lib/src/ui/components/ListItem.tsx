@@ -25,6 +25,8 @@ import { To, resolveLinkTo } from '@polito/lib/core';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
+import { IS_IOS } from '../../core/constants';
+import { useKeyboardActivation } from '../hooks/useKeyboardActivation';
 import { useStylesheet } from '../hooks/useStylesheet';
 import { useTextScale } from '../hooks/useTextScale';
 import { useTheme } from '../hooks/useTheme';
@@ -203,7 +205,7 @@ export const ListItem = memo(
           navigation.navigate(resolved.name as any, resolved.params);
         }
       : onPress;
-    const isPressable = !!handlePress;
+    const isPressable = !!handlePress || !!isAction;
 
     const chevron =
       !card && (showChevron ?? (!trailingItem && (!!linkTo || !!isAction)));
@@ -239,6 +241,22 @@ export const ListItem = memo(
             .join(', ')
         : undefined);
 
+    // With a label the row is read as one element: its texts stay silent
+    const hideTexts = !!builtLabel;
+    const hiddenProps = hideTexts
+      ? {
+          importantForAccessibility: 'no-hide-descendants' as const,
+          accessibilityElementsHidden: IS_IOS,
+        }
+      : undefined;
+
+    const keyboardActivationProps = useKeyboardActivation({
+      onActivate: handlePress as (() => void) | undefined,
+      disabled,
+      accessibilityActions: rest.accessibilityActions,
+      onAccessibilityAction: rest.onAccessibilityAction,
+    });
+
     const state: AccessibilityState = {
       ...(disabled ? { disabled: true } : {}),
       ...(selected !== undefined ? { selected } : {}),
@@ -257,8 +275,10 @@ export const ListItem = memo(
         accessibilityLabel={builtLabel}
         accessibilityState={state}
         {...rest}
+        {...keyboardActivationProps}
       >
         <View
+          {...(card ? hiddenProps : undefined)}
           style={[
             styles.container,
             card && styles.cardContainer,
@@ -267,11 +287,15 @@ export const ListItem = memo(
         >
           {children}
           {leadingItem && (
-            <View style={[styles.leadingSlot, disabled && styles.dimmed]}>
+            <View
+              {...hiddenProps}
+              style={[styles.leadingSlot, disabled && styles.dimmed]}
+            >
               {leadingItem}
             </View>
           )}
           <View
+            {...hiddenProps}
             style={[
               styles.textColumn,
               card && styles.cardTextColumn,

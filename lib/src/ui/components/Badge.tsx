@@ -3,6 +3,7 @@ import { ViewProps } from 'react-native';
 
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 
+import { hideFromScreenReader } from '../../core/accessibility/hideFromScreenReader';
 import { useTextScale } from '../hooks/useTextScale';
 import { useTheme } from '../hooks/useTheme';
 import { MAX_COMBINED_TEXT_SCALE } from '../utils/text-scale';
@@ -56,11 +57,16 @@ export const Badge = ({
   backgroundColor,
   foregroundColor,
   style,
+  accessible,
   ...rest
 }: Props) => {
   const { spacing, shapes } = useTheme();
+  // Decorative unless the caller makes it accessible or names it
+  const hidden = accessible !== true && !rest.accessibilityLabel;
   return (
     <Row
+      {...(hidden ? hideFromScreenReader : {})}
+      accessible={accessible}
       gap={1}
       align="center"
       style={[

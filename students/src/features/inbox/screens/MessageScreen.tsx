@@ -6,6 +6,8 @@ import { faTrashCan } from '@fortawesome/free-regular-svg-icons';
 import { faInbox } from '@fortawesome/free-solid-svg-icons';
 import {
   APP_TIMEZONE,
+  IS_IOS,
+  getHtmlTextContent,
   linkUrls,
   useFeedbackContext,
   usePreferencesContext,
@@ -67,6 +69,10 @@ export const MessageScreen = ({ route, navigation }: Props) => {
   const html = useMemo(
     () => (message?.message ? linkUrls(message.message) : ''),
     [message?.message],
+  );
+  const messageBodyLabel = useMemo(
+    () => (html ? getHtmlTextContent(html) : ''),
+    [html],
   );
 
   if (states.status === 'loading') {
@@ -133,20 +139,37 @@ export const MessageScreen = ({ route, navigation }: Props) => {
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic">
       <View style={styles.header}>
-        <Text variant="heading" role="heading" style={styles.title}>
+        <Text
+          variant="heading"
+          accessibilityRole="header"
+          accessibilityLabel={getHtmlTextContent(message.title) || undefined}
+          style={styles.title}
+        >
           {message.title}
         </Text>
         <Text variant="secondaryText">
           {item ? senderName(item) : t('inboxScreen.senders.university')}
         </Text>
-        <Text variant="secondaryText">{date}</Text>
+        <Text
+          variant="secondaryText"
+          accessibilityLabel={`${t('messagesScreen.sentAt')} ${date}`}
+        >
+          {date}
+        </Text>
       </View>
       <Card padded style={styles.card}>
         {html ? (
-          <HtmlView
-            props={{ source: { html }, baseStyle: { padding: 0 } }}
-            variant="longProse"
-          />
+          <View
+            accessible
+            accessibilityLabel={messageBodyLabel}
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden={IS_IOS}
+          >
+            <HtmlView
+              props={{ source: { html }, baseStyle: { padding: 0 } }}
+              variant="longProse"
+            />
+          </View>
         ) : (
           <Text variant="prose">{t('inboxScreen.message.noText')}</Text>
         )}

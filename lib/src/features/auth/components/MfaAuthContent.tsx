@@ -184,6 +184,7 @@ export const MfaAuthContent = ({
           {t('auth.mfaRequestedAt', { time: requestedAt })}
         </Text>
       )}
+      {/* Not a live region: it changes every second */}
       <Text
         variant="secondaryText"
         weight="semibold"
@@ -199,6 +200,7 @@ export const MfaAuthContent = ({
           action={onYes}
           disabled={isPending}
           loading={isPending}
+          accessibilityState={{ disabled: isPending }}
           containerStyle={styles.button}
         />
         <CtaButton
@@ -208,6 +210,7 @@ export const MfaAuthContent = ({
           variant="outlined"
           destructive
           disabled={isPending}
+          accessibilityState={{ disabled: isPending }}
           containerStyle={styles.button}
         />
       </View>

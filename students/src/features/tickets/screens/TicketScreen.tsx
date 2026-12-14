@@ -64,7 +64,10 @@ import { TicketDuplicateBar } from '../components/TicketDuplicateBar';
 import { TicketFeedbackInfo } from '../components/TicketFeedbackInfo';
 import { TicketRateBar } from '../components/TicketRateBar';
 import { TicketReplyBar } from '../components/TicketReplyBar';
-import { TicketStatusBadge } from '../components/TicketStatusBadge';
+import {
+  TicketStatusBadge,
+  useTicketStatusLabel,
+} from '../components/TicketStatusBadge';
 import { TicketWaitingOperatorBar } from '../components/TicketWaitingOperatorBar';
 import { VirtualOperatorFeedbackBar } from '../components/VirtualOperatorFeedbackBar';
 
@@ -107,6 +110,7 @@ export const TicketScreen = ({ route, navigation }: Props) => {
   const when = useNoticeWhen(language);
   const { setFeedback } = useFeedbackContext();
   const { announce } = useScreenReader();
+  const statusLabelOf = useTicketStatusLabel();
   const isOnline = useIsOnline();
   const ticketQuery = useGetTicket(id);
   const states = useQueryStates(ticketQuery);
@@ -452,7 +456,18 @@ export const TicketScreen = ({ route, navigation }: Props) => {
   const statusCard = (
     <View style={styles.statusCard}>
       <Card padded style={styles.statusCardInner}>
-        <View style={styles.metrics}>
+        {/* Read as one element: status, number and last update */}
+        <View
+          style={styles.metrics}
+          accessible
+          accessibilityLabel={[
+            t('common.status'),
+            statusLabelOf(ticket.status),
+            t('ticketsScreen.ticketNumber', { id: ticket.id }),
+            t('ticketScreen.updated'),
+            when(ticket.updatedAt),
+          ].join(', ')}
+        >
           <Metric
             title={t('common.status')}
             value={<TicketStatusBadge status={ticket.status} />}

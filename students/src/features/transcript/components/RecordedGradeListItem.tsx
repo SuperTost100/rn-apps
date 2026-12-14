@@ -1,7 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { APP_TIMEZONE, usePreferencesContext } from '@polito/lib/core';
+import {
+  APP_TIMEZONE,
+  useAccessibility,
+  usePreferencesContext,
+} from '@polito/lib/core';
 import {
   ListItem,
   Text,
@@ -19,6 +23,9 @@ import { useGradeMask } from './HideGradesButton';
 
 type RecordedGradeProps = {
   grade: ExamGrade;
+  /** Position in the list, read by screen readers */
+  index?: number;
+  total?: number;
 };
 
 /** "8 Sept 2026", in the app time zone and language */
@@ -31,8 +38,13 @@ export const useRecordedDay = () => {
 };
 
 /** A recorded grade: the course, date and credits, the grade at the end */
-export const RecordedGradeListItem = ({ grade }: RecordedGradeProps) => {
+export const RecordedGradeListItem = ({
+  grade,
+  index,
+  total,
+}: RecordedGradeProps) => {
   const { t } = useTranslation();
+  const { buildCompositeListLabel } = useAccessibility();
   const styles = useStylesheet(createStyles);
   const { hidden, mask } = useGradeMask();
   // At large text the grade goes under the text, so no word breaks
@@ -72,13 +84,18 @@ export const RecordedGradeListItem = ({ grade }: RecordedGradeProps) => {
         )
       }
       showChevron
-      accessibilityLabel={[
-        grade.courseName,
-        hidden
-          ? t('transcriptGradesScreen.gradeHidden')
-          : t('transcriptGradesScreen.gradeLabel', { grade: gradeText }),
-        subtitle,
-      ].join(', ')}
+      accessibilityLabel={buildCompositeListLabel(
+        [
+          grade.courseName,
+          hidden
+            ? t('transcriptGradesScreen.gradeHidden')
+            : t('transcriptGradesScreen.gradeLabel', { grade: gradeText }),
+          subtitle,
+        ],
+        index,
+        total,
+      )}
+      accessibilityHint={t('common.tapToNavigate')}
       linkTo={{
         screen: 'RecordedGrade',
         params: {

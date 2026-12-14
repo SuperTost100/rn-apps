@@ -1,7 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView, ScrollView, StyleSheet } from 'react-native';
 
-import { APP_TIMEZONE, useQueryStates } from '@polito/lib/core';
+import {
+  APP_TIMEZONE,
+  useAccessibility,
+  useQueryStates,
+} from '@polito/lib/core';
 import {
   BottomBarSpacer,
   OverviewList,
@@ -62,6 +66,7 @@ const SurveysSkeleton = () => {
 export const SurveysScreen = (_: Props) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
+  const { accessibilityListLabel } = useAccessibility();
   const surveysQuery = useGetSurveys();
   const surveys = surveysQuery.data ?? [];
   const states = useQueryStates(surveysQuery, {
@@ -136,18 +141,36 @@ export const SurveysScreen = (_: Props) => {
                 </Text>
               )}
               <OverviewList>
-                {cpd.map(survey => (
-                  <SurveyListItem survey={survey} key={survey.id} showStatus />
+                {cpd.map((survey, index) => (
+                  <SurveyListItem
+                    survey={survey}
+                    key={survey.id}
+                    showStatus
+                    accessibilityLabel={accessibilityListLabel(
+                      index,
+                      cpd.length,
+                    )}
+                  />
                 ))}
               </OverviewList>
             </Section>
           )}
           {others.length > 0 && (
             <Section>
-              <SectionHeader title={t('serviceInfo.surveys.otherTitle')} />
+              <SectionHeader
+                title={t('serviceInfo.surveys.otherTitle')}
+                accessibilityLabel={`${t('serviceInfo.surveys.otherTitle')}, ${others.length}`}
+              />
               <OverviewList>
-                {others.map(survey => (
-                  <SurveyListItem survey={survey} key={survey.id} />
+                {others.map((survey, index) => (
+                  <SurveyListItem
+                    survey={survey}
+                    key={survey.id}
+                    accessibilityLabel={accessibilityListLabel(
+                      index,
+                      others.length,
+                    )}
+                  />
                 ))}
               </OverviewList>
             </Section>
@@ -163,11 +186,15 @@ export const SurveysScreen = (_: Props) => {
                 linkToMoreCount={completed.length - completedShown.length}
               />
               <OverviewList>
-                {completedShown.map(survey => (
+                {completedShown.map((survey, index) => (
                   <SurveyListItem
                     survey={survey}
                     key={survey.id}
                     showStatus={survey.isMandatory}
+                    accessibilityLabel={accessibilityListLabel(
+                      index,
+                      completedShown.length,
+                    )}
                   />
                 ))}
               </OverviewList>

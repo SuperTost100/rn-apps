@@ -4,6 +4,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -42,9 +43,11 @@ import {
   faMagnifyingGlassLocation,
 } from '@fortawesome/free-solid-svg-icons';
 import { PlaceOverview } from '@polito/api-client';
+import { MenuComponentRef } from '@react-native-menu/menu';
 import { useHeaderHeight } from '@react-navigation/elements';
 import Mapbox from '@rnmapbox/maps';
 
+import { hideFromScreenReader } from '../../../core/accessibility/hideFromScreenReader';
 import { IS_IOS } from '../../../core/constants';
 import { usePreferencesContext } from '../../../core/contexts/PreferencesContext';
 import { useQueryStates } from '../../../core/hooks/useQueryStates';
@@ -356,10 +359,24 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
   useEffect(() => {
     if (campus) setFloorId(campus.floors?.find(f => f.level >= 0)?.id);
   }, [campus]);
-  const floorSelectorButton = (
+  const floorMenuRef = useRef<MenuComponentRef>(null);
+  const currentFloorName = campus?.floors.find(f => f.id === floorId)?.name;
+
+  // Inside the floor menu the menu is the button, so this one stays silent
+  const renderFloorSelectorButton = (hiddenFromScreenReader: boolean) => (
     <TranslucentCard>
       <TouchableOpacity
-        accessibilityLabel={t('placesScreen.changeFloor')}
+        {...(hiddenFromScreenReader
+          ? hideFromScreenReader
+          : {
+              accessibilityRole: 'button' as const,
+              accessibilityLabel: [
+                t('placesScreen.changeFloor'),
+                currentFloorName,
+              ]
+                .filter(Boolean)
+                .join(', '),
+            })}
         disabled={!!debouncedSearch && displayFloorId != null}
         style={styles.floorButton}
       >
@@ -508,7 +525,18 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
           {campus?.floors?.length ? (
             !debouncedSearch ? (
               <StatefulMenuView
+                ref={floorMenuRef}
                 style={styles.floorMenu}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={[
+                  t('placesScreen.changeFloor'),
+                  currentFloorName,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+                accessibilityActions={[{ name: 'activate' }]}
+                onAccessibilityAction={() => floorMenuRef.current?.show()}
                 onPressAction={({
                   nativeEvent: { event: selectedFloorId },
                 }) => {
@@ -519,12 +547,13 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
                   .map(f => ({
                     id: f.id,
                     title: f.name,
+                    state: f.id === floorId ? ('on' as const) : undefined,
                   }))}
               >
-                {floorSelectorButton}
+                {renderFloorSelectorButton(true)}
               </StatefulMenuView>
             ) : displayFloorId ? (
-              floorSelectorButton
+              renderFloorSelectorButton(false)
             ) : (
               <TranslucentCard>
                 <Row

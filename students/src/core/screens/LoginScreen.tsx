@@ -63,14 +63,19 @@ export const LoginScreen = () => {
         { paddingBottom: bottom },
       ]}
     >
-      <View style={styles.logo}>
+      <View
+        style={styles.logo}
+        accessible={true}
+        accessibilityRole="image"
+        accessibilityLabel={t('loginScreen.logoAccessibility')}
+      >
         {isTestBuild ? (
           <TestBuildLogo width="100%" height="100%" />
         ) : (
           <PolitoLogo width="100%" height="100%" />
         )}
       </View>
-      <Text variant="cardTitle" role="heading" style={styles.title}>
+      <Text variant="cardTitle" accessibilityRole="header" style={styles.title}>
         {t('loginScreen.title')}
       </Text>
       <TextField
@@ -120,7 +125,11 @@ export const LoginScreen = () => {
               : 'loginScreen.showPassword',
           )}
         </TextButton>
-        <TextButton onPress={() => viewChpass()}>
+        <TextButton
+          onPress={() => viewChpass()}
+          accessibilityRole="link"
+          accessibilityHint={t('loginScreen.forgotPasswordHint')}
+        >
           {t('loginScreen.forgotYourPassword')}
         </TextButton>
       </View>
@@ -135,7 +144,11 @@ export const LoginScreen = () => {
         accessibilityHint={canLogin ? undefined : t('auth.fillBoth')}
         containerStyle={styles.button}
       />
-      <TextButton onPress={() => handleSSO()} style={styles.sso}>
+      <TextButton
+        onPress={() => handleSSO()}
+        style={styles.sso}
+        accessibilityHint={t('loginScreen.ssoHint')}
+      >
         {t('ssoScreen.ssoButton')}
       </TextButton>
     </ScrollView>

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 
 import { faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
+import { useAccessibilityFocusOnScreenFocus } from '@polito/lib/core';
 import {
   BottomBarSpacer,
   Icon,
@@ -30,6 +31,7 @@ export type OfferingCourseYear = {
  * its courses year by year; one track is open at a time.
  */
 export const DegreeTracksScreen = () => {
+  const screenRef = useAccessibilityFocusOnScreenFocus<ScrollView>();
   const { t } = useTranslation();
   const { degreeId, year } = useDegreeContext();
   const degreeQuery = useGetOfferingDegree({ degreeId, year });
@@ -41,8 +43,19 @@ export const DegreeTracksScreen = () => {
     [degreeQuery.data?.tracks],
   );
 
+  const toggleSection = (toggleIndex: number) => {
+    const willExpand = expandedIndex !== toggleIndex;
+    setExpandedIndex(prev => (prev === toggleIndex ? undefined : toggleIndex));
+    setTimeout(() => {
+      AccessibilityInfo.announceForAccessibility(
+        t(`common.openedStatus.${willExpand}`),
+      );
+    }, 300);
+  };
+
   return (
     <ScrollView
+      ref={screenRef}
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={<RefreshControl queries={[degreeQuery]} manual />}
       contentContainerStyle={styles.container}
@@ -53,6 +66,8 @@ export const DegreeTracksScreen = () => {
         skeleton={{ count: 3 }}
         emptyState={{ title: t('serviceInfo.catalogue.noTracks') }}
         errorState={{ title: t('states.offering.failedDegreeTitle') }}
+        accessibilityRole="list"
+        accessibilityLabel={t('common.degreeTracksAndCourses')}
       >
         {sections.map(({ title, index, data }) => {
           const isExpanded = expandedIndex === index;
@@ -65,11 +80,12 @@ export const DegreeTracksScreen = () => {
                 title={title}
                 multilineTitle
                 subtitle={count}
-                onPress={() =>
-                  setExpandedIndex(prev => (prev === index ? undefined : index))
-                }
-                accessibilityLabel={`${title}, ${count}`}
+                onPress={() => toggleSection(index)}
+                accessibilityLabel={`${title}, ${count}. ${t(
+                  `common.openedStatus.${isExpanded}`,
+                )}`}
                 accessibilityState={{ expanded: isExpanded }}
+                accessibilityHint={t('common.tapToToggleSection')}
                 trailingItem={
                   <Icon
                     icon={isExpanded ? faChevronUp : faChevronDown}

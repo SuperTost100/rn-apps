@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { faPencil } from '@fortawesome/free-solid-svg-icons';
 import {
   getHtmlTextContent,
+  useAccessibility,
   useDebounceValue,
   useQueryStates,
 } from '@polito/lib/core';
@@ -45,6 +46,8 @@ export const TicketFaqsScreen = ({ navigation }: Props) => {
         a.question.localeCompare(b.question),
       )
     : [];
+  const { buildCompositeListLabel, getListAccessibilityProps } =
+    useAccessibility();
 
   return (
     <ScrollView
@@ -63,6 +66,7 @@ export const TicketFaqsScreen = ({ navigation }: Props) => {
           value={search}
           onChangeText={setSearch}
           returnKeyType="search"
+          accessibilityRole="search"
           autoCapitalize="none"
         />
       </View>
@@ -90,18 +94,32 @@ export const TicketFaqsScreen = ({ navigation }: Props) => {
               text: t('ticketFaqsScreen.noResultsText'),
             }}
             errorState={{ title: t('states.tickets.failedFaqsTitle') }}
+            {...(faqs.length > 0
+              ? getListAccessibilityProps(
+                  t('ticketFaqsScreen.searchLabel'),
+                  faqs.length,
+                )
+              : {})}
           >
-            {faqs.map(faq => (
-              <ListItem
-                key={faq.id}
-                leadingItem={
-                  <OutlineIcon name="info" color={colors.secondaryText} />
-                }
-                title={getHtmlTextContent(faq.question)}
-                titleProps={{ numberOfLines: 3 }}
-                linkTo={{ screen: 'TicketFaq', params: { faq } }}
-              />
-            ))}
+            {faqs.map((faq, index) => {
+              const title = getHtmlTextContent(faq.question);
+              return (
+                <ListItem
+                  key={faq.id}
+                  leadingItem={
+                    <OutlineIcon name="info" color={colors.secondaryText} />
+                  }
+                  title={title}
+                  titleProps={{ numberOfLines: 3 }}
+                  linkTo={{ screen: 'TicketFaq', params: { faq } }}
+                  accessibilityLabel={buildCompositeListLabel(
+                    [title],
+                    index,
+                    faqs.length,
+                  )}
+                />
+              );
+            })}
           </OverviewList>
         </View>
       )}
