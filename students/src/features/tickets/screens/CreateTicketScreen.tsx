@@ -6,6 +6,7 @@ import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
 import {
   ApiError,
   getHtmlTextContent,
+  hideFromScreenReader,
   useDebounceValue,
   useFeedbackContext,
   useIsOnline,
@@ -325,8 +326,13 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
               onClearAttachment={() => setAttachment(undefined)}
             />
           ) : (
-            <AttachMenu onPick={pickAttachment}>
+            <AttachMenu
+              onPick={pickAttachment}
+              accessibilityLabel={t('createTicketScreen.attach')}
+              accessibilityHint={t('createTicketScreen.attachHint')}
+            >
               <CtaButton
+                {...hideFromScreenReader}
                 absolute={false}
                 variant="outlined"
                 containerStyle={styles.noPadding}

@@ -1,16 +1,18 @@
-import { ReactNode } from 'react';
+import { ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { hideFromScreenReader } from '@polito/lib/core';
 import {
   OutlineIconButton,
+  StatefulMenuView,
   type Theme,
   resolveFontFace,
   useStylesheet,
   useTextScale,
   useTheme,
 } from '@polito/lib/ui';
-import { MenuView } from '@react-native-menu/menu';
+import { MenuComponentRef } from '@react-native-menu/menu';
 
 import { Attachment } from '../../services/types/Attachment';
 import {
@@ -29,19 +31,38 @@ interface Props {
   offline?: boolean;
 }
 
-/** The menu of the attach button: files, the photo library, the camera */
+/**
+ * The menu of the attach button: files, the photo library, the camera. The
+ * menu is the button screen readers and keyboards reach, with the label and
+ * hint given here: hide the visible button from screen readers.
+ */
 export const AttachMenu = ({
   onPick,
   disabled,
+  accessibilityLabel,
+  accessibilityHint,
   children,
 }: {
   onPick: (source: AttachmentSource) => void;
   disabled?: boolean;
+  accessibilityLabel: string;
+  accessibilityHint?: string;
   children: ReactNode;
 }) => {
   const { t } = useTranslation();
+  const menuRef = useRef<MenuComponentRef>(null);
   return (
-    <MenuView
+    <StatefulMenuView
+      ref={menuRef}
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: !!disabled }}
+      accessibilityActions={[{ name: 'activate' }]}
+      onAccessibilityAction={() => {
+        if (!disabled) menuRef.current?.show();
+      }}
       title={t('ticketAttachments.menuTitle')}
       actions={
         disabled
@@ -70,7 +91,7 @@ export const AttachMenu = ({
       }
     >
       {children}
-    </MenuView>
+    </StatefulMenuView>
   );
 };
 
@@ -104,8 +125,13 @@ export const TicketReplyBar = ({
         />
       )}
       <View style={styles.row}>
-        <AttachMenu onPick={pickAttachment} disabled={offline}>
+        <AttachMenu
+          onPick={pickAttachment}
+          disabled={offline}
+          accessibilityLabel={t('ticketAttachments.attach')}
+        >
           <OutlineIconButton
+            {...hideFromScreenReader}
             icon="clip"
             color={colors.secondaryText}
             disabled={offline}

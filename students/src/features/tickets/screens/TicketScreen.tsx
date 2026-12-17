@@ -9,6 +9,7 @@ import Animated, {
 import {
   APP_TIMEZONE,
   getHtmlTextContent,
+  hideFromScreenReader,
   useFeedbackContext,
   useIsOnline,
   usePreferencesContext,
@@ -23,6 +24,7 @@ import {
   QueryStateView,
   RefreshControl,
   SkeletonDetail,
+  StatefulMenuView,
   type Theme,
   useStylesheet,
   useTheme,
@@ -32,7 +34,7 @@ import {
   TicketSpecialAgent,
   TicketStatus,
 } from '@polito/student-api-client';
-import { MenuView } from '@react-native-menu/menu';
+import { MenuComponentRef } from '@react-native-menu/menu';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -126,6 +128,7 @@ export const TicketScreen = ({ route, navigation }: Props) => {
   const [draftAttachment, setDraftAttachment] = useState<Attachment>();
   const [localReplies, setLocalReplies] = useState<LocalReply[]>([]);
   const listRef = useRef<FlatList<ThreadEntry>>(null);
+  const menuRef = useRef<MenuComponentRef>(null);
 
   // Runs again whenever the notifications refresh; useMarkAsRead sends each
   // read call once, so a server that still reports the notification unread
@@ -318,7 +321,14 @@ export const TicketScreen = ({ route, navigation }: Props) => {
   const headerRight = useCallback(
     () =>
       ticket ? (
-        <MenuView
+        <StatefulMenuView
+          ref={menuRef}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={t('ticketScreen.actions')}
+          accessibilityHint={t('ticketScreen.actionsHint')}
+          accessibilityActions={[{ name: 'activate' }]}
+          onAccessibilityAction={() => menuRef.current?.show()}
           title={t('ticketScreen.menuTitle', { id: ticket.id })}
           actions={[
             {
@@ -342,12 +352,12 @@ export const TicketScreen = ({ route, navigation }: Props) => {
           }}
         >
           <OutlineIconButton
+            {...hideFromScreenReader}
             icon="more"
             color={colors.title}
             accessibilityLabel={t('ticketScreen.actions')}
-            accessibilityHint={t('ticketScreen.actionsHint')}
           />
-        </MenuView>
+        </StatefulMenuView>
       ) : null,
     [
       ticket,
