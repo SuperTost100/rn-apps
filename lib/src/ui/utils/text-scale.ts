@@ -2,9 +2,17 @@ import type { TextVariantStyle } from '../types/Theme';
 
 /**
  * The largest effect the in-app text size and the phone's own font scale
- * may have together. Above this, rows and headers stop holding their text.
+ * may have together on headings, chips, buttons and fields. Above this,
+ * headers and chips stop holding their text.
  */
 export const MAX_COMBINED_TEXT_SCALE = 2;
+
+/**
+ * The same limit for body text (prose, row titles, secondary text, links):
+ * iOS accessibility sizes reach about 3.1 times the default, and body text
+ * follows them all the way.
+ */
+export const MAX_BODY_TEXT_SCALE = 3.1;
 
 /** The in-app text size from Settings (100 to 200 percent) as a factor */
 export const textScaleFromPercent = (percent?: number) =>
@@ -24,9 +32,10 @@ export interface ScaledTextSize {
  * never sits in a line too short for it.
  *
  * The phone's font scale multiplies the result once more (RN scales fontSize
- * and lineHeight by it). Capping that multiplier at 2.0 / in-app scale keeps
- * the product at 2.0 or less: at 100% the phone setting may double the text,
- * at 200% it adds nothing. maxFontSize caps the final size in px as well.
+ * and lineHeight by it). Capping that multiplier at maxCombinedScale / in-app
+ * scale keeps the product at maxCombinedScale or less: with the default 2.0,
+ * at 100% the phone setting may double the text, at 200% it adds nothing.
+ * maxFontSize caps the final size in px as well.
  */
 export const computeTextSize = (
   variant: Pick<TextVariantStyle, 'fontSize' | 'lineHeight'>,
@@ -34,6 +43,7 @@ export const computeTextSize = (
   styleFontSize?: number,
   styleLineHeight?: number,
   maxFontSize?: number,
+  maxCombinedScale: number = MAX_COMBINED_TEXT_SCALE,
 ): ScaledTextSize => {
   const baseSize = styleFontSize ?? variant.fontSize;
   const baseLine =
@@ -43,7 +53,7 @@ export const computeTextSize = (
     factor = maxFontSize / baseSize;
   }
   const fontSize = baseSize * factor;
-  let maxFontSizeMultiplier = MAX_COMBINED_TEXT_SCALE / scale;
+  let maxFontSizeMultiplier = maxCombinedScale / scale;
   if (maxFontSize !== undefined) {
     maxFontSizeMultiplier = Math.min(
       maxFontSizeMultiplier,

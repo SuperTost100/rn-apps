@@ -5,7 +5,7 @@ import { useStylesheet } from '../hooks/useStylesheet';
 import { useTextScale } from '../hooks/useTextScale';
 import { useTheme } from '../hooks/useTheme';
 import { Theme } from '../types/Theme';
-import { MAX_COMBINED_TEXT_SCALE } from '../utils/text-scale';
+import { MAX_BODY_TEXT_SCALE } from '../utils/text-scale';
 import { Badge } from './Badge';
 import { ListItem } from './ListItem';
 import { StatusChip, StatusChipTone } from './StatusChip';
@@ -65,10 +65,8 @@ export const AgendaRow = ({
   const styles = useStylesheet(createStyles);
   const { colors } = useTheme();
   const { isLarge, scale } = useTextScale();
-  const k = Math.min(
-    scale * PixelRatio.getFontScale(),
-    MAX_COMBINED_TEXT_SCALE,
-  );
+  // The time column grows with its body text, up to the same limit
+  const k = Math.min(scale * PixelRatio.getFontScale(), MAX_BODY_TEXT_SCALE);
 
   const startColor = isNow
     ? colors.nowText

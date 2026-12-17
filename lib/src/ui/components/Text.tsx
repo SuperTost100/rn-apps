@@ -11,7 +11,12 @@ import { useAccessibilityPreferences } from '../../core/contexts/PreferencesCont
 import { useTheme } from '../hooks/useTheme';
 import { Colors, TextVariant, Theme } from '../types/Theme';
 import { resolveFontFace } from '../utils/font-face';
-import { computeTextSize, textScaleFromPercent } from '../utils/text-scale';
+import {
+  MAX_BODY_TEXT_SCALE,
+  MAX_COMBINED_TEXT_SCALE,
+  computeTextSize,
+  textScaleFromPercent,
+} from '../utils/text-scale';
 
 export interface TextProps extends RNTextProps {
   variant?: TextVariant;
@@ -62,6 +67,17 @@ const variantColors: Record<TextVariant, keyof Colors> = {
   tabLabel: 'tabText',
   chip: 'prose',
 };
+
+// Body text grows with the phone's largest accessibility sizes; headings,
+// chips, buttons and labels stop at 2x, where their layouts still hold
+const bodyVariants: ReadonlySet<TextVariant> = new Set<TextVariant>([
+  'prose',
+  'longProse',
+  'title',
+  'secondaryText',
+  'caption',
+  'link',
+]);
 
 export const calculateValueOfPercentage = (
   fontSize?: number,
@@ -134,6 +150,7 @@ export const Text = ({
       styleFontSize,
       styleLineHeight,
       maxFontSize,
+      bodyVariants.has(variant) ? MAX_BODY_TEXT_SCALE : MAX_COMBINED_TEXT_SCALE,
     );
     // The accessibility options of longProse, as before the scale moved here
     const withLineHeight =
@@ -158,6 +175,7 @@ export const Text = ({
           : undefined,
     };
   }, [
+    variant,
     variantStyle,
     scale,
     styleFontSize,
