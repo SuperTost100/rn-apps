@@ -244,6 +244,35 @@ export const CourseFileRow = memo(
       .filter(Boolean)
       .join(', ');
 
+    const accessibilityActions = isSelecting
+      ? undefined
+      : [
+          ...(onLongPress
+            ? [{ name: 'longpress', label: t('course.files.select') }]
+            : []),
+          ...(done
+            ? [
+                { name: 'open', label: t('course.files.open') },
+                {
+                  name: 'downloadAgain',
+                  label: t('course.files.downloadAgain'),
+                },
+                {
+                  name: 'removeDownload',
+                  label: t('course.files.removeDownload'),
+                },
+              ]
+            : []),
+          ...(isDownloading
+            ? [
+                {
+                  name: 'stopDownload',
+                  label: t('course.files.stopLabel', { name }),
+                },
+              ]
+            : []),
+        ];
+
     const iconColor = colors.secondaryText;
     let trailing;
     if (isSelecting) {
@@ -338,15 +367,27 @@ export const CourseFileRow = memo(
         onLongPress={
           !isSelecting && onLongPress ? () => onLongPress(file.id) : undefined
         }
-        // Screen readers reach the long press through an action
-        accessibilityActions={
-          !isSelecting && onLongPress
-            ? [{ name: 'longpress', label: t('course.files.select') }]
-            : undefined
-        }
+        // Screen readers reach the long press, the menu of a downloaded file
+        // and the stop button through actions: VoiceOver reads the row as one
+        // element, so the buttons nested in it can't be reached
+        accessibilityActions={accessibilityActions}
         onAccessibilityAction={event => {
-          if (event.nativeEvent.actionName === 'longpress' && onLongPress) {
-            onLongPress(file.id);
+          switch (event.nativeEvent.actionName) {
+            case 'longpress':
+              onLongPress?.(file.id);
+              break;
+            case 'open':
+              open();
+              break;
+            case 'downloadAgain':
+              refreshDownload();
+              break;
+            case 'removeDownload':
+              removeDownload();
+              break;
+            case 'stopDownload':
+              stopDownload();
+              break;
           }
         }}
         disabled={!isSelecting && needsConnection}

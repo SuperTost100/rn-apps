@@ -40,15 +40,12 @@ interface Props {
 }
 
 const Menu = ({
-  assignmentId,
   isWithdrawn,
+  onToggle,
   children,
-}: PropsWithChildren<{ assignmentId: number; isWithdrawn: boolean }>) => {
+}: PropsWithChildren<{ isWithdrawn: boolean; onToggle: () => void }>) => {
   const { t } = useTranslation();
   const { dark, colors } = useTheme();
-  const courseId = useCourseContext();
-  const { mutate: withdrawAssignment } = useWithdrawAssignment(courseId);
-  const { mutate: restoreAssignment } = useRestoreAssignment(courseId);
 
   return (
     <ContextMenu
@@ -61,9 +58,7 @@ const Menu = ({
         },
       ]}
       onPress={({ nativeEvent: { index } }) => {
-        if (index !== 0) return;
-        if (isWithdrawn) restoreAssignment(assignmentId);
-        else withdrawAssignment(assignmentId);
+        if (index === 0) onToggle();
       }}
     >
       {children}
@@ -87,7 +82,14 @@ export const CourseAssignmentListItem = ({
   const { colors, controls } = useTheme();
   const styles = useStylesheet(createStyles);
   const { language } = usePreferencesContext<AppPreferences>();
+  const courseId = useCourseContext();
+  const { mutate: withdrawAssignment } = useWithdrawAssignment(courseId);
+  const { mutate: restoreAssignment } = useRestoreAssignment(courseId);
   const isWithdrawn = item.deletedAt != null;
+  const toggleWithdrawn = () => {
+    if (isWithdrawn) restoreAssignment(item.id);
+    else withdrawAssignment(item.id);
+  };
   const sent = DateTime.fromJSDate(item.uploadedAt, { zone: APP_TIMEZONE })
     .setLocale(language)
     .toFormat('ccc d LLL, HH:mm');
@@ -136,8 +138,21 @@ export const CourseAssignmentListItem = ({
           ? t('states.needsConnection')
           : t('course.assignments.opensFile')
       }
+      // VoiceOver reads the row as one element, so the menu button nested in
+      // it can't be reached: its action is on the row as well
+      accessibilityActions={[
+        {
+          name: 'toggleWithdrawn',
+          label: isWithdrawn ? t('common.restore') : t('common.withdraw'),
+        },
+      ]}
+      onAccessibilityAction={event => {
+        if (event.nativeEvent.actionName === 'toggleWithdrawn') {
+          toggleWithdrawn();
+        }
+      }}
       trailingItem={
-        <Menu assignmentId={item.id} isWithdrawn={isWithdrawn}>
+        <Menu isWithdrawn={isWithdrawn} onToggle={toggleWithdrawn}>
           {/* A touchable without onPress keeps the tap from the row */}
           <TouchableOpacity
             style={styles.menuButton}
