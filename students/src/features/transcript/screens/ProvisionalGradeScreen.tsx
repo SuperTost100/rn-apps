@@ -49,6 +49,7 @@ import {
   useRejectProvisionalGrade,
 } from '../../../core/queries/studentHooks';
 import { AppPreferences } from '../../../core/types/preferences';
+import { formatGrade } from '../../../utils/grades';
 import {
   MutationFailure,
   describeMutationFailure,
@@ -146,7 +147,8 @@ const DecisionCard = ({ grade }: { grade: ProvisionalGrade }) => {
 
   const status = provisionalStatus(grade);
   const busy = accept.isPending || reject.isPending;
-  const gradeText = status === 'rejected' ? '-' : mask(grade.grade);
+  const gradeText =
+    status === 'rejected' ? '-' : mask(t(formatGrade(grade.grade)));
   const deadline = grade.rejectingExpiresAt
     ? DateTime.fromJSDate(grade.rejectingExpiresAt, {
         zone: APP_TIMEZONE,
@@ -169,7 +171,9 @@ const DecisionCard = ({ grade }: { grade: ProvisionalGrade }) => {
     Alert.alert(
       hidden
         ? t(`provisionalGradeScreen.${decision}TitleHidden`)
-        : t(`provisionalGradeScreen.${decision}Title`, { grade: grade.grade }),
+        : t(`provisionalGradeScreen.${decision}Title`, {
+            grade: t(formatGrade(grade.grade)),
+          }),
       t(`provisionalGradeScreen.${decision}Text`, { course: grade.courseName }),
       [
         {

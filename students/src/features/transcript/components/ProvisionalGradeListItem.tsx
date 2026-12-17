@@ -26,6 +26,7 @@ import {
 import { DateTime } from 'luxon';
 
 import { AppPreferences } from '../../../core/types/preferences';
+import { formatGrade } from '../../../utils/grades';
 import { useGradeMask } from './HideGradesButton';
 
 type Props = {
@@ -106,7 +107,8 @@ export const ProvisionalGradeListItem = ({ grade, index, total }: Props) => {
             time: formatHHmm(grade.rejectedAt),
           })
         : undefined;
-  const gradeText = status === 'rejected' ? '-' : mask(grade.grade);
+  const gradeText =
+    status === 'rejected' ? '-' : mask(t(formatGrade(grade.grade)));
 
   return (
     <ListItem
