@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AccessibilityInfo } from 'react-native';
 
 import { InfoMessage, Text, useTheme } from '@polito/lib/ui';
 
@@ -16,7 +18,8 @@ interface Props {
 
 /**
  * Says in place that an action failed: the server's reason when it gave
- * one, then what to do. Screen readers announce it when it appears
+ * one, then what to do. Screen readers announce it when it appears and
+ * after each new failure
  */
 export const FailureNote = ({ title, failure, lostText, whatToDo }: Props) => {
   const { t } = useTranslation();
@@ -31,9 +34,17 @@ export const FailureNote = ({ title, failure, lostText, whatToDo }: Props) => {
           : t('examScreen.noServerReason'),
         whatToDo ?? t('examScreen.failedWhatToDo'),
       ].join(' ');
+  const message = `${title}. ${body}`;
+
+  // The note replaced an alert that took focus: say it out loud, or a screen
+  // reader user would think the action went through. An announcement works
+  // on both platforms; a live region as well would read it twice on Android.
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(message);
+  }, [failure, message]);
 
   return (
-    <InfoMessage variant="error" accessibilityLabel={`${title}. ${body}`}>
+    <InfoMessage variant="error" accessibilityLabel={message}>
       <Text variant="secondaryText" weight="semibold" style={color}>
         {title}
       </Text>
