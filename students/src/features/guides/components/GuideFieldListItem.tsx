@@ -28,10 +28,15 @@ export const GuideFieldListItem = ({ field }: Props) => {
       title={field.value}
       multilineTitle
       subtitle={field.label}
-      // With a copy button the row lets screen readers reach it: the value,
-      // the label and the button are read one by one
-      accessible={!field.isCopyEnabled}
+      // Screen readers read the row as one element, label and value, and a
+      // double tap copies it. The copy icon is only a visual cue: a button
+      // nested in the row could not be reached on iOS.
       accessibilityLabel={`${field.label}: ${field.value}`}
+      accessibilityRole={field.isCopyEnabled ? 'button' : undefined}
+      accessibilityHint={
+        field.isCopyEnabled ? t('guideFieldListItem.tapToCopy') : undefined
+      }
+      onPress={field.isCopyEnabled ? copyToClipboard : undefined}
       trailingItem={
         field.isCopyEnabled ? (
           <OutlineIconButton
@@ -40,6 +45,9 @@ export const GuideFieldListItem = ({ field }: Props) => {
             accessibilityLabel={t('serviceInfo.guides.copy', {
               label: field.label,
             })}
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
           />
         ) : undefined
       }
