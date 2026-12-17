@@ -157,6 +157,21 @@ module.exports = () => {
           },
         ],
         'react-native-edge-to-edge',
+        [
+          // The permission handlers react-native-permissions builds in on
+          // iOS. Without them every check and request fails, so "Go to my
+          // position" did nothing
+          'react-native-permissions',
+          {
+            iosPermissions: [
+              'LocationAccuracy',
+              'LocationWhenInUse',
+              'Notifications',
+              'FaceID',
+              'Camera',
+            ],
+          },
+        ],
         '@react-native-firebase/app',
         [
           '@rnmapbox/maps',
