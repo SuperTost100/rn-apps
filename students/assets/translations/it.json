@@ -439,6 +439,7 @@
   "colors": {
     "amber": "Ambra",
     "blue": "Blu",
+    "coolGray": "Grigio freddo",
     "cyan": "Ciano",
     "darkBlue": "Blu scuro",
     "darkOrange": "Arancione scuro",
@@ -455,6 +456,7 @@
     "rose": "Rosa",
     "teal": "Turchese",
     "violet": "Lilla",
+    "warmGray": "Grigio caldo",
     "yellow": "Giallo"
   },
   "common": {
