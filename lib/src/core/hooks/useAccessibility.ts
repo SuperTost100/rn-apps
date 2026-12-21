@@ -19,6 +19,14 @@ export const useAccessibility = () => {
     [t],
   );
 
+  // No accessibilityCollection here: on a FlatList or ScrollView, React Native
+  // 0.81 on Android expects every direct child of the content container to
+  // carry accessibilityCollectionItem and crashes with a NullPointerException
+  // on the first one that doesn't (a list header, footer or cell wrapper) as
+  // soon as an accessibility service is on. See
+  // ReactScrollViewAccessibilityDelegate.kt:70, fixed in React Native by
+  // facebook/react-native#58660. On plain views it does nothing. The label
+  // carries the item count instead.
   const getListAccessibilityProps = useCallback(
     (listName: string, itemCount: number) => {
       return {
@@ -27,12 +35,6 @@ export const useAccessibility = () => {
           name: listName,
           count: itemCount,
         }),
-        accessibilityCollection: {
-          itemCount,
-          rowCount: itemCount,
-          columnCount: 1,
-          hierarchical: false,
-        },
       };
     },
     [t],
