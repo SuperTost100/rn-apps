@@ -86,6 +86,12 @@ cd "$STUDENTS"
 npx expo prebuild --clean --platform android
 
 cd "$ANDROID"
+# Reanimated links against libworklets.so, but its CMake task does not wait
+# for the worklets build: in a clean tree it runs first and fails with
+# "libworklets.so ... missing". Build worklets on its own first
+./gradlew :react-native-worklets:externalNativeBuildRelease \
+  -PreactNativeArchitectures="$ABIS" \
+  --max-workers=3
 ./gradlew assembleRelease \
   -PreactNativeArchitectures="$ABIS" \
   --max-workers=3
