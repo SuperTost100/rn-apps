@@ -20,6 +20,7 @@ import {
   AgendaEntry,
   isAllDay,
   placeOf,
+  titleOf,
   typeLabelOf,
 } from '../utils/agendaItems';
 import { isNow, isPast } from '../utils/agendaLogic';
@@ -95,7 +96,7 @@ export const useItemLabel = () => {
               })
             : item.start.toFormat('HH:mm');
     return [
-      type ? `${type}: ${item.title}` : item.title,
+      type ? `${type}: ${titleOf(item)}` : titleOf(item),
       withDay
         ? item.start
             .setZone(APP_TIMEZONE)
@@ -138,7 +139,7 @@ export const AgendaItemRow = ({ entry, now }: Props) => {
           : t('agendaScreen.allDay')
       }
       leadingItem={<ItemTile item={item} />}
-      title={item.title}
+      title={titleOf(item)}
       subtitle={placeOf(item)}
       typeLabel={typeLabelOf(item, t)}
       typeTone={TONES[item.type]}

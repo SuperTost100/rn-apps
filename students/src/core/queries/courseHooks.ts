@@ -5,11 +5,12 @@ import { notNullish, pluckData, usePreferencesContext } from '@polito/lib/core';
 import { courseColors } from '@polito/lib/features/courses';
 import {
   CourseOverview as ApiCourseOverview,
-  CourseAllOfVcOtherCourses,
   CourseDirectoryEntry,
   CourseFileOverview,
   CourseModuleEdition,
   CoursePreferencesRequest,
+  CourseStylePreferencesPatch,
+  CourseV2AllOfVcOtherCourses,
   CoursesApi,
   UploadCourseAssignmentRequest,
 } from '@polito/student-api-client';
@@ -369,7 +370,7 @@ export const useGetCourseVirtualClassrooms = (courseId: number) => {
 };
 
 export const useGetCourseRelatedVirtualClassrooms = (
-  relatedVCs: (CourseModuleEdition | CourseAllOfVcOtherCourses)[],
+  relatedVCs: (CourseModuleEdition | CourseV2AllOfVcOtherCourses)[],
 ) => {
   const coursesClient = useCoursesClient();
 
@@ -416,7 +417,7 @@ export const useGetCourseLectures = (courseId: number) => {
   const vcPreviousYears = courseQuery.data?.vcPreviousYears;
   const vcOtherCourses = courseQuery.data?.vcOtherCourses;
   const relatedVCDefinitions = useMemo(
-    (): (CourseModuleEdition | CourseAllOfVcOtherCourses)[] => [
+    (): (CourseModuleEdition | CourseV2AllOfVcOtherCourses)[] => [
       ...(vcPreviousYears ?? []),
       ...(vcOtherCourses ?? []),
     ],
@@ -510,6 +511,24 @@ export const useGetCourseExams = (
     [courseShortcode],
   );
   return useGetExams(selectCourseExams);
+};
+
+export const useUpdateCourseStyle = () => {
+  const coursesClient = useCoursesClient();
+
+  return useMutation({
+    mutationFn: ({
+      courseId,
+      style,
+    }: {
+      courseId: number;
+      style: CourseStylePreferencesPatch;
+    }) =>
+      coursesClient.updateCoursePreferences({
+        courseId,
+        coursePreferencesRequest: { style },
+      }),
+  });
 };
 
 export const useUpdateCoursePreferences = (courseId: number) => {

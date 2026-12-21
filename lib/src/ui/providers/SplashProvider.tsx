@@ -1,13 +1,25 @@
-import { PropsWithChildren, useCallback, useMemo, useState } from 'react';
-import { Animated, Easing, Image } from 'react-native';
-import BootSplash from 'react-native-bootsplash';
+import { PropsWithChildren, useEffect, useMemo, useState } from 'react';
+
+import * as SplashScreen from 'expo-splash-screen';
 
 import { SplashContext } from '../../core/contexts/SplashContext';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export function SplashProvider({ children }: PropsWithChildren) {
   const [isAppLoaded, setIsAppLoaded] = useState(false);
   const [isSplashLoaded, setIsSplashLoaded] = useState(false);
-  const handleAnimationEnd = useCallback(() => setIsSplashLoaded(true), []);
+
+  useEffect(() => {
+    if (isAppLoaded) {
+      SplashScreen.hideAsync()
+        .then(() => {
+          setIsSplashLoaded(true);
+        })
+        .catch(console.warn);
+    }
+  }, [isAppLoaded]);
+
   const contextValue = useMemo(
     () => ({
       isAppLoaded,
@@ -16,53 +28,10 @@ export function SplashProvider({ children }: PropsWithChildren) {
     }),
     [isAppLoaded, isSplashLoaded],
   );
+
   return (
     <SplashContext.Provider value={contextValue}>
       {children}
-      {isAppLoaded && !isSplashLoaded && (
-        <AnimatedBootSplash onAnimationEnd={handleAnimationEnd} />
-      )}
     </SplashContext.Provider>
   );
 }
-
-type Props = {
-  onAnimationEnd: () => void;
-};
-
-const AnimatedBootSplash = ({ onAnimationEnd }: Props) => {
-  const [opacity] = useState(() => new Animated.Value(1));
-  const [scale] = useState(() => new Animated.Value(1));
-
-  const { container, logo } = BootSplash.useHideAnimation({
-    manifest: require('assets/bootsplash/manifest.json'),
-    logo: require('assets/bootsplash/logo.png'),
-
-    animate: () => {
-      // Perform animations and call onAnimationEnd
-      Animated.timing(opacity, {
-        useNativeDriver: true,
-        toValue: 0,
-        duration: 180,
-        easing: Easing.out(Easing.ease),
-      }).start();
-      Animated.timing(scale, {
-        useNativeDriver: true,
-        toValue: 2.5,
-        duration: 220,
-        easing: Easing.out(Easing.ease),
-      }).start(() => {
-        onAnimationEnd();
-      });
-    },
-  });
-
-  return (
-    <Animated.View
-      {...container}
-      style={[container.style, { opacity, transform: [{ scale }] }]}
-    >
-      <Image {...logo} />
-    </Animated.View>
-  );
-};

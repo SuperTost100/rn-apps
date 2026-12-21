@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet } from 'react-native';
-import { open } from 'react-native-file-viewer';
+import { open } from 'react-native-file-viewer-turbo';
 
 import { useFeedbackContext } from '@polito/lib/core';
 import { type Theme, useStylesheet } from '@polito/lib/ui';

@@ -19,7 +19,7 @@ import {
 
 import { DateTime } from 'luxon';
 
-import { AgendaEntry } from '../utils/agendaItems';
+import { AgendaEntry, titleOf } from '../utils/agendaItems';
 import { DayKey } from '../utils/agendaLogic';
 import { AgendaItemRow } from './AgendaItemRow';
 
@@ -91,12 +91,12 @@ export const AgendaEmptyDay = ({
           ? next.allDay
             ? t('agendaScreen.nextAllDay', {
                 day: nextDay,
-                title: next.item.title,
+                title: titleOf(next.item),
               })
             : t('agendaScreen.nextAt', {
                 day: nextDay,
                 time: next.item.start.toFormat('HH:mm'),
-                title: next.item.title,
+                title: titleOf(next.item),
               })
           : t('agendaScreen.nothingSoon')
       }

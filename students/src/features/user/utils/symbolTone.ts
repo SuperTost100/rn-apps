@@ -1,5 +1,5 @@
 import type { StatusChipTone } from '@polito/lib/ui';
-import type { Symbol } from '@polito/student-api-client';
+import type { StudentCareerState } from '@polito/student-api-client';
 
 /** Hue (0-360) and saturation (0-1) of a #rgb or #rrggbb colour */
 const hueOf = (hex: string) => {
@@ -36,7 +36,7 @@ const hueOf = (hex: string) => {
  * its hue, and the theme draws it, so the word stays readable in light and
  * dark. The API sends either { light, dark } or, as the mock does, one hex.
  */
-export const symbolTone = (symbol?: Symbol): StatusChipTone => {
+export const symbolTone = (symbol?: StudentCareerState): StatusChipTone => {
   const color: unknown = symbol?.color;
   const hex =
     typeof color === 'string'

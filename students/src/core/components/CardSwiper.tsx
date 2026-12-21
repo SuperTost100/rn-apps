@@ -35,7 +35,10 @@ import {
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
-import { EuropeanStudentCard, Symbol } from '@polito/student-api-client';
+import {
+  EuropeanStudentCard,
+  StudentCareerState,
+} from '@polito/student-api-client';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -55,7 +58,7 @@ interface CardSwiperProps {
   lastName: string;
   username: string;
   degreeName?: string;
-  status?: Symbol;
+  status?: StudentCareerState;
   picture?: string;
   hasSmartCard: boolean;
   europeanStudentCard?: EuropeanStudentCard;
@@ -81,7 +84,7 @@ type CarouselProps = {
     lastname: string;
     username: string;
     degreeName?: string;
-    status?: Symbol;
+    status?: StudentCareerState;
     picture?: string;
     card: Item;
   };

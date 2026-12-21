@@ -127,7 +127,7 @@ export const PreferencesProvider = <Extra extends Record<string, any> = {}>({
         if (objectKeysSet.has(key)) {
           try {
             preferences[key] = JSON.parse(value) ?? {};
-          } catch (e) {
+          } catch {
             preferences[key] = {};
           }
         } else {

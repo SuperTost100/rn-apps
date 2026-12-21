@@ -6,7 +6,13 @@ import { courseTileColor, useTheme } from '@polito/lib/ui';
 import { DateTime } from 'luxon';
 
 import { AgendaItem } from '../types/AgendaItem';
-import { AgendaEntry, shortTitle, typeLabelOf } from '../utils/agendaItems';
+import {
+  AgendaEntry,
+  blockTitleOf,
+  shortTitle,
+  titleOf,
+  typeLabelOf,
+} from '../utils/agendaItems';
 import { DayKey, gridHours } from '../utils/agendaLogic';
 import { useItemLabel, useOpenItem } from './AgendaItemRow';
 import { WeekGrid } from './WeekGrid';
@@ -79,9 +85,9 @@ export const AgendaWeekGrid = ({
                 : undefined;
         const wideBlock = blockWidth >= 110;
         const displayTitle = wideBlock
-          ? item.title || typeLabelOf(item, t)
+          ? titleOf(item) || typeLabelOf(item, t)
           : item.type === 'lecture' || item.type === 'exam'
-            ? shortTitle(item.title)
+            ? blockTitleOf(item)
             : item.title
               ? shortTitle(item.title)
               : typeLabelOf(item, t);
@@ -108,7 +114,7 @@ export const AgendaWeekGrid = ({
           names: entries
             .map(e =>
               t('agendaScreen.titleAt', {
-                title: e.item.title,
+                title: titleOf(e.item),
                 time: e.item.start.toFormat('HH:mm'),
               }),
             )
@@ -117,7 +123,7 @@ export const AgendaWeekGrid = ({
         color: colors.secondaryText,
         title: t('agendaScreen.groupCount', { count: entries.length }),
         lines: entries.map(
-          e => `${e.item.start.toFormat('HH:mm')} ${shortTitle(e.item.title)}`,
+          e => `${e.item.start.toFormat('HH:mm')} ${blockTitleOf(e.item)}`,
         ),
         onPress: () => onOpenDay(day),
       })}

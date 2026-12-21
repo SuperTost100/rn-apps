@@ -358,7 +358,7 @@ export const EscCard = (
               />
               <Text
                 fill="#fff"
-                fontFamily="Montserrat-Bold, Montserrat"
+                fontFamily="Montserrat"
                 fontSize={15}
                 fontWeight={600}
                 transform="translate(164 45.8)"
@@ -370,7 +370,7 @@ export const EscCard = (
               </Text>
               <Text
                 fill="#fff"
-                fontFamily="Montserrat-Medium, Montserrat"
+                fontFamily="Montserrat"
                 fontSize={12}
                 fontStyle="italic"
                 fontWeight={600}
@@ -396,7 +396,7 @@ export const EscCard = (
               />
               <Text
                 fill="#fff"
-                fontFamily="Montserrat-Bold, Montserrat"
+                fontFamily="Montserrat"
                 fontSize={15}
                 fontWeight={600}
                 transform="translate(164 45.8)"
@@ -408,7 +408,7 @@ export const EscCard = (
               </Text>
               <Text
                 fill="#fff"
-                fontFamily="Montserrat-Medium, Montserrat"
+                fontFamily="Montserrat"
                 fontSize={12}
                 fontStyle="italic"
                 fontWeight={600}

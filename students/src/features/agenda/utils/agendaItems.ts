@@ -73,6 +73,18 @@ export const placeOf = (item: AgendaItem) => {
 export const typeLabelOf = (item: AgendaItem, t: TFunction) =>
   item.type === 'lecture' ? undefined : t(`agendaScreen.types.${item.type}`);
 
+/** The title shown for an item: a lecture shows its course's short name,
+ * when the student gave one */
+export const titleOf = (item: AgendaItem) =>
+  (item.type === 'lecture' && item.shortName) || item.title;
+
+/** A grid block's title: the course's short name as given, or else the
+ * first word of the title and a numeral after it */
+export const blockTitleOf = (item: AgendaItem) =>
+  item.type === 'lecture' && item.shortName
+    ? item.shortName
+    : shortTitle(item.title);
+
 /** A short name for a grid block: the first word and a numeral after it */
 export const shortTitle = (title: string) => {
   const words = title.split(/[\s:,-]+/).filter(Boolean);

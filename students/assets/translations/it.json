@@ -1073,7 +1073,9 @@
     "choseColor": "Scegli un colore per il corso",
     "selectedColor": "Colore selezionato",
     "showInExtracts": "Mostra negli estratti",
-    "showInExtractsSubtitle": "In home screen e agenda"
+    "showInExtractsSubtitle": "In home screen e agenda",
+    "shortName": "Nome breve",
+    "shortNameSubtitle": "Personalizza il nome del corso nel calendario"
   },
   "courseScreen": {
     "fileDownloadFailed": "C'è stato un errore durante il download del file. Riprova più tardi.",
@@ -1762,7 +1764,7 @@
     "validUntil": "Valido fino al {{date}} ore {{time}}"
   },
   "teachingScreen": {
-    "allCoursesHidden": "Hai nascosto tutti i tuoi corsi",
+    "allCoursesHidden": "Non ci sono corsi visibili",
     "cpdTitle": "Questionari CPD",
     "eventTitle": "Pass Eventi con QR Code",
     "tapToOpenGraduationCode": "Tocca per aprire il QR code di laurea",
@@ -2818,5 +2820,11 @@
   "pickedFile": {
     "file": "File_{{date}}",
     "photo": "Foto_{{date}}"
+  },
+  "courseShortNameModal": {
+    "title": "Modifica nome breve",
+    "description": "Scegli un nome breve per riconoscere più facilmente il corso nel calendario",
+    "label": "Nome breve",
+    "counter": "{{count}} di {{max}} caratteri"
   }
 }

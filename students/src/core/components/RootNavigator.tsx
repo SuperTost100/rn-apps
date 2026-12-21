@@ -41,6 +41,7 @@ import { useInitFirebaseMessaging } from '../hooks/messaging';
 import { useInbox } from '../hooks/useInbox';
 import { useModalManager } from '../hooks/useModalManager';
 import { useNotifications } from '../hooks/useNotifications';
+import { useSyncCoursesAppearance } from '../hooks/useSyncCoursesAppearance';
 import { useGetStudent } from '../queries/studentHooks';
 import { OnboardingModal } from '../screens/OnboardingModal';
 import { RootParamList } from '../types/navigation';
@@ -271,6 +272,7 @@ const RootEffects = ({
   useQuietQueryErrors([sitesQuery, studentQuery]);
 
   useInitFirebaseMessaging();
+  useSyncCoursesAppearance();
 
   useEffect(() => {
     if (username && !hasSyncedFiles.current) {

@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { useAccessibility } from '@polito/lib/core';
 import { useGetPerson } from '@polito/lib/features/people';
 import { ListItem, PersonListItem } from '@polito/lib/ui';
-import { CourseAllOfStaff } from '@polito/student-api-client';
+import { OfferingCourseStaff } from '@polito/student-api-client';
 
 interface StaffListItemProps {
-  staff: CourseAllOfStaff;
+  staff: OfferingCourseStaff;
   index?: number;
   total?: number;
 }

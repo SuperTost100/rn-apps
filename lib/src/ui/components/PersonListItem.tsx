@@ -1,24 +1,25 @@
-import { ReactElement, memo } from 'react';
+import { ReactElement, memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableHighlightProps, View } from 'react-native';
 
-import { Person } from '@polito/api-client';
+import { PersonOverview } from '@polito/student-api-client';
 
 import { Image } from 'expo-image';
 
+import { useGetPersonPicture } from '../../features/people/queries/peopleHooks';
 import { useStylesheet } from '../hooks/useStylesheet';
 import { Theme } from '../types/Theme';
 import { ListItem } from './ListItem';
 import { Text } from './Text';
 
 interface Props {
-  person: Person | undefined;
+  person: Pick<PersonOverview, 'id' | 'firstName' | 'lastName'> | undefined;
   subtitle?: string | ReactElement;
   navigateEnabled?: boolean;
 }
 
-type AvatarPerson = Pick<Person, 'firstName' | 'lastName'> & {
-  picture?: string | null;
+type AvatarPerson = Pick<PersonOverview, 'firstName' | 'lastName'> & {
+  id?: PersonOverview['id'];
 };
 
 const initialsOf = (person: AvatarPerson) =>
@@ -28,8 +29,9 @@ const initialsOf = (person: AvatarPerson) =>
     .toUpperCase();
 
 /**
- * A person's picture, or their initials on a round tile. Decorative: the row
- * or card around it names the person.
+ * A person's picture, fetched by their id, or their initials on a round
+ * tile when they have none or it fails to load. Decorative: the row or card
+ * around it names the person.
  */
 export const PersonAvatar = memo(
   ({
@@ -41,11 +43,16 @@ export const PersonAvatar = memo(
     size?: number;
   }) => {
     const styles = useStylesheet(createStyles);
+    const { data: picture } = useGetPersonPicture(person?.id);
+    // The picture that failed, not a flag: a recycled row shows the next
+    // person's picture
+    const [failedPicture, setFailedPicture] = useState<string>();
     const sized = size ? { width: size, height: size } : undefined;
-    return person?.picture ? (
+    return picture && picture !== failedPicture ? (
       <Image
-        source={{ uri: person.picture }}
+        source={{ uri: picture }}
         style={[styles.avatar, sized]}
+        onError={() => setFailedPicture(picture)}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       />

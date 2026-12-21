@@ -22,7 +22,7 @@ import Svg, {
 import { faQrcode } from '@fortawesome/free-solid-svg-icons';
 import { hideFromScreenReader } from '@polito/lib/core';
 import { Icon, Theme, useStylesheet, useTheme } from '@polito/lib/ui';
-import { Symbol } from '@polito/student-api-client';
+import { StudentCareerState } from '@polito/student-api-client';
 
 import { useSymbolColor } from '../../features/user/hooks/useSymbolColor.ts';
 import { PiedmontMap, PolitoLogo } from './SmartCardGraphics.tsx';
@@ -51,7 +51,7 @@ type Props = {
   lastName: string;
   username: string;
   degreeName?: string;
-  status?: Symbol;
+  status?: StudentCareerState;
   picture?: string;
   onShowQr?: () => void;
 };

@@ -6,6 +6,7 @@ import { useFeedbackContext, usePreferencesContext } from '@polito/lib/core';
 import { courseColors, courseIcons } from '@polito/lib/features/courses';
 import {
   BottomBarSpacer,
+  BottomModal,
   Card,
   CourseTile,
   List,
@@ -32,7 +33,10 @@ import {
   getCourseKey,
   useGetCourse,
 } from '~/core/queries/courseHooks';
-import { AppPreferences } from '~/core/types/preferences';
+import {
+  AppPreferences,
+  CoursePreferencesProps,
+} from '~/core/types/preferences';
 
 import { useConfirmationDialog } from '../../../core/hooks/useConfirmationDialog';
 import { TeachingStackParamList } from '../../teaching/components/TeachingNavigator';
@@ -42,6 +46,7 @@ import {
   useColourName,
   useIconLabel,
 } from '../components/CourseLookSheets';
+import { CourseShortNameBottomModal } from '../components/CourseShortNameBottomModal';
 import { SettingSwitchRow } from '../components/SettingSwitchRow';
 import { CourseContext, useCourseContext } from '../contexts/CourseContext';
 import {
@@ -174,8 +179,9 @@ type Props = NativeStackScreenProps<
 
 /**
  * Course settings: the three notification switches (saved as they change,
- * with "Saved", and put back with a message when saving fails), the colour
- * and icon of the course, whether it shows on Teaching and in the agenda,
+ * with "Saved", and put back with a message when saving fails), the colour,
+ * icon and short name of the course (synced to the account by
+ * useSyncCoursesAppearance), whether it shows on Teaching and in the agenda,
  * its hidden agenda events, and its downloaded files
  */
 export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
@@ -189,7 +195,9 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
   const { courses: coursesPrefs, updatePreference } =
     usePreferencesContext<AppPreferences>();
   const coursePrefs = coursesPrefs[uniqueShortcode];
-  const [sheet, setSheet] = useState<'colour' | 'icon' | null>(null);
+  const [sheet, setSheet] = useState<'colour' | 'icon' | 'shortName' | null>(
+    null,
+  );
 
   const defaultPrefs = {
     color: courseColors[0].color,
@@ -202,7 +210,7 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
       ? coursePrefs.icon
       : undefined;
 
-  const savePrefs = (changes: Partial<typeof defaultPrefs> & object) =>
+  const savePrefs = (changes: Partial<CoursePreferencesProps>) =>
     updatePreference('courses', {
       ...coursesPrefs,
       [uniqueShortcode]: { ...defaultPrefs, ...coursePrefs, ...changes },
@@ -279,6 +287,19 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                 leadingItem={<CourseTile color={color} icon={icon} />}
                 isAction
                 onPress={() => setSheet('icon')}
+                accessibilityHint={t('course.settings.opensSheet')}
+              />
+              <ListItem
+                title={t('coursePreferencesScreen.shortName')}
+                subtitle={
+                  coursePrefs?.shortName ||
+                  t('coursePreferencesScreen.shortNameSubtitle')
+                }
+                leadingItem={
+                  <OutlineIcon name="text" color={colors.secondaryText} />
+                }
+                isAction
+                onPress={() => setSheet('shortName')}
                 accessibilityHint={t('course.settings.opensSheet')}
               />
               <SettingSwitchRow
@@ -393,6 +414,19 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
         }}
         onClose={() => setSheet(null)}
       />
+      <BottomModal
+        visible={sheet === 'shortName'}
+        onClose={() => setSheet(null)}
+      >
+        <CourseShortNameBottomModal
+          initialValue={coursePrefs?.shortName}
+          onClose={() => setSheet(null)}
+          onConfirm={shortName => {
+            savePrefs({ shortName });
+            setSheet(null);
+          }}
+        />
+      </BottomModal>
     </CourseContext.Provider>
   );
 };

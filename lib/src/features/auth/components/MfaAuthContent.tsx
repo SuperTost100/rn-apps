@@ -161,7 +161,7 @@ export const MfaAuthContent = ({
         nonce,
         signature,
       });
-    } catch (err) {
+    } catch {
       Alert.alert(t('common.error'));
     }
     finalizeAuth('mfaScreen.auth.accepted', success);

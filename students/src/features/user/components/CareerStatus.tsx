@@ -1,10 +1,10 @@
 import { Text, useTheme } from '@polito/lib/ui';
-import { Symbol } from '@polito/student-api-client';
+import { StudentCareerState } from '@polito/student-api-client';
 
 import { symbolTone } from '../utils/symbolTone';
 
 type Props = {
-  status: Symbol;
+  status: StudentCareerState;
 };
 
 /**
