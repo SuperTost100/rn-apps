@@ -199,6 +199,7 @@ module.exports = () => {
         '../tools/CNGscripts/withAndroidManifestConfig.js',
         '../tools/CNGscripts/withAndroidGradleHeap.js',
         '../tools/CNGscripts/withPodsDeploymentTarget.js',
+        '../tools/CNGscripts/withSceneDelegate.js',
       ],
     },
   };
