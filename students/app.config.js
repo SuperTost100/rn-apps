@@ -102,6 +102,9 @@ module.exports = () => {
           LSSupportsOpeningDocumentsInPlace: true,
           UIBackgroundModes: ['fetch', 'remote-notification', 'audio'],
           UIViewControllerBasedStatusBarAppearance: false,
+          // The committed Info.plist had this before the move to CNG: without
+          // it a build with the iOS 26 SDK restyles the bars and controls
+          UIDesignRequiresCompatibility: true,
         },
       },
       plugins: [
@@ -157,6 +160,21 @@ module.exports = () => {
           },
         ],
         'react-native-edge-to-edge',
+        [
+          // The permission handlers react-native-permissions builds in on
+          // iOS. Without them every check and request fails, so "Go to my
+          // position" did nothing
+          'react-native-permissions',
+          {
+            iosPermissions: [
+              'LocationAccuracy',
+              'LocationWhenInUse',
+              'Notifications',
+              'FaceID',
+              'Camera',
+            ],
+          },
+        ],
         '@react-native-firebase/app',
         [
           '@rnmapbox/maps',
@@ -183,6 +201,8 @@ module.exports = () => {
         ],
         '../tools/CNGscripts/withAndroidManifestConfig.js',
         '../tools/CNGscripts/withAndroidGradleHeap.js',
+        '../tools/CNGscripts/withPodsDeploymentTarget.js',
+        '../tools/CNGscripts/withSceneDelegate.js',
       ],
     },
   };
