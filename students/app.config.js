@@ -24,6 +24,12 @@ const montserratDefinitions = montserratFonts.map(
   ({ definition }) => definition,
 );
 
+// Tost's private test build, see tools/CNGscripts/withTestVariant.js
+const testVariant =
+  process.env.APP_VARIANT === 'test'
+    ? require('../tools/CNGscripts/withTestVariant.js')
+    : null;
+
 module.exports = () => {
   const isDev = process.env.NODE_ENV !== 'production';
 
@@ -105,6 +111,7 @@ module.exports = () => {
         },
       },
       plugins: [
+        ...(testVariant ? ['../tools/CNGscripts/withTestVariant.js'] : []),
         '@rnrepo/expo-config-plugin',
         'expo-asset',
         [
@@ -133,7 +140,7 @@ module.exports = () => {
         ],
         [
           'expo-splash-screen',
-          {
+          testVariant?.splashScreen ?? {
             image: './assets/splash/logo_blue.png',
             backgroundColor: '#F0F3F5',
             dark: {
