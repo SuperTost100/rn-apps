@@ -108,6 +108,9 @@ module.exports = () => {
           LSSupportsOpeningDocumentsInPlace: true,
           UIBackgroundModes: ['fetch', 'remote-notification', 'audio'],
           UIViewControllerBasedStatusBarAppearance: false,
+          // The committed Info.plist had this before the move to CNG: without
+          // it a build with the iOS 26 SDK restyles the bars and controls
+          UIDesignRequiresCompatibility: true,
         },
       },
       plugins: [
